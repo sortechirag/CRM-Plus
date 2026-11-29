@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "person-portfolio-655bc"
+  },
+  "targets": {
+    "person-portfolio-655bc": {
+      "hosting": {
+        "admin": [
+          "crmplus"
+        ]
+      }
+    }
+  }
+}
