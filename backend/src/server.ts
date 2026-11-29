@@ -19,10 +19,15 @@ const app = express();
 
 app.set('trust proxy', 1);
 
+const allowedOrigins = [
+  ...env.FRONTEND_URL.split(',').map((o) => o.trim()).filter(Boolean),
+  'https://crm-system-backend-1kdv.onrender.com',
+];
+
 app.use(helmet());
 app.use(
   cors({
-    origin: env.FRONTEND_URL,
+    origin: allowedOrigins,
     credentials: true,
   })
 );
