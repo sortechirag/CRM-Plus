@@ -20,8 +20,8 @@ const app = express();
 app.set('trust proxy', 1);
 
 const allowedOrigins = [
-  ...env.FRONTEND_URL.split(',').map((o) => o.trim()).filter(Boolean),
-  'https://crm-system-backend-1kdv.onrender.com',
+  ...env.FRONTEND_URL.split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean),
+  'https://crmplus.web.app',
 ];
 
 app.use(helmet());
