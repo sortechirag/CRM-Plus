@@ -15,6 +15,12 @@
 
 </div>
 
+<br />
+
+![CRM Plus dashboard with pipeline breakdown, recent leads and activity feed](docs/screenshots/dashboard.png)
+
+<sub>Screenshots use sample data.</sub>
+
 ---
 
 ## What it does
@@ -27,6 +33,8 @@ CRM Plus gives a team one place to track every lead from first contact to a clos
 - **Bulk import:** upload a CSV or Excel file of up to 5,000 rows. You get a preview that flags valid, duplicate and invalid rows before anything is saved, and every import is logged.
 - **Team and access control:** admins create employee accounts, reset passwords and choose whether each employee sees **only their own leads** or **all leads**.
 - **Dashboard:** your accessible leads, leads assigned to you, active stages and recent activity at a glance.
+
+![Drag-and-drop pipeline board with lead cards grouped by stage](docs/screenshots/pipeline.png)
 
 > The live app is for invited users. Accounts are created by an admin, so there is no public sign-up.
 
