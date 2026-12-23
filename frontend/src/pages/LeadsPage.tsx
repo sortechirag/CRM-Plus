@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ChevronLeft, ChevronRight, Plus, Search, Users } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Search, Tag as TagIcon, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -16,12 +16,12 @@ import { Spinner } from '../components/ui/Spinner';
 import { TagPill, TagSelector } from '../components/ui/TagSelector';
 import { useToast } from '../components/ui/Toast';
 import { useEmployees } from '../hooks/useEmployees';
-import { useCreateLead, useLeads } from '../hooks/useLeads';
+import { useCreateLead, useLeads, useUpdateLeadTags } from '../hooks/useLeads';
 import { useStages } from '../hooks/useStages';
 import { useTags } from '../hooks/useTags';
 import { useAuth } from '../lib/auth';
 import { formatDate } from '../lib/utils';
-import type { LeadStage } from '../types';
+import type { Lead, LeadStage } from '../types';
 
 const createLeadSchema = z.object({
   name: z.string().trim().min(1, 'Name is required'),
@@ -49,6 +49,8 @@ export function LeadsPage() {
   const [assignedTo, setAssignedTo] = useState('');
   const [createOpen, setCreateOpen] = useState(searchParams.get('new') === '1');
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
+  const [tagModalLead, setTagModalLead] = useState<Lead | null>(null);
+  const [modalTagIds, setModalTagIds] = useState<string[]>([]);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -79,6 +81,7 @@ export function LeadsPage() {
   const { data: tags = [] } = useTags();
   const { data: employees = [] } = useEmployees();
   const createLead = useCreateLead();
+  const updateLeadTags = useUpdateLeadTags();
 
   const {
     register,
@@ -110,6 +113,26 @@ export function LeadsPage() {
         (err as { response?: { data?: { message?: string } } })?.response?.data
           ?.message || 'Failed to create lead';
       toast(msg, 'error');
+    }
+  };
+
+  const openTagModal = (lead: Lead, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setTagModalLead(lead);
+    setModalTagIds((lead.tags || []).map((t) => t._id));
+  };
+
+  const handleSaveRowTags = async () => {
+    if (!tagModalLead) return;
+    try {
+      await updateLeadTags.mutateAsync({
+        id: tagModalLead._id,
+        tags: modalTagIds,
+      });
+      toast('Tags updated');
+      setTagModalLead(null);
+    } catch {
+      toast('Failed to update tags', 'error');
     }
   };
 
@@ -250,6 +273,7 @@ export function LeadsPage() {
                     <th className="py-2.5 px-4">Assigned To</th>
                     <th className="py-2.5 px-4">Source</th>
                     <th className="py-2.5 px-4 text-right">Created</th>
+                    <th className="py-2.5 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#f3f4f6] text-[13px]">
@@ -304,6 +328,21 @@ export function LeadsPage() {
                         <td className="py-3 px-4 text-[#6b7280]">{lead.source || '—'}</td>
                         <td className="py-3 px-4 text-right text-xs text-[#6b7280] tabular">
                           {formatDate(lead.createdAt)}
+                        </td>
+                        <td
+                          className="py-3 px-4 text-right"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={(e) => openTagModal(lead, e)}
+                            icon={<TagIcon className="w-3.5 h-3.5" />}
+                            title="Attach tags"
+                          >
+                            Tag
+                          </Button>
                         </td>
                       </tr>
                     );
@@ -431,6 +470,36 @@ export function LeadsPage() {
             />
           </div>
         </form>
+      </Modal>
+
+      {/* Attach Tags Modal */}
+      <Modal
+        open={Boolean(tagModalLead)}
+        onClose={() => setTagModalLead(null)}
+        title={tagModalLead ? `Attach Tags — ${tagModalLead.name}` : 'Attach Tags'}
+        subtitle="Select existing tags or create a new colored tag"
+        size="sm"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setTagModalLead(null)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSaveRowTags}
+              loading={updateLeadTags.isPending}
+            >
+              Save Tags
+            </Button>
+          </>
+        }
+      >
+        <div className="min-h-[280px]">
+          <TagSelector
+            label="Tags"
+            selectedIds={modalTagIds}
+            onChange={setModalTagIds}
+          />
+        </div>
       </Modal>
     </AppLayout>
   );

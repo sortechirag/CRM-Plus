@@ -81,6 +81,22 @@ export function useUpdateLead(id: string) {
   });
 }
 
+export function useUpdateLeadTags() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, tags }: { id: string; tags: string[] }) => {
+      const res = await api.patch<ApiResponse<Lead>>(`/leads/${id}`, { tags });
+      return res.data.data;
+    },
+    onSuccess: (_data, vars) => {
+      qc.invalidateQueries({ queryKey: ['leads'] });
+      qc.invalidateQueries({ queryKey: ['lead', vars.id] });
+      qc.invalidateQueries({ queryKey: ['lead-activities', vars.id] });
+      qc.invalidateQueries({ queryKey: ['recent-activities'] });
+    },
+  });
+}
+
 export function useDeleteLead() {
   const qc = useQueryClient();
   return useMutation({
