@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { Activity, Employee, Lead, LeadStage } from '../../database/models/index.js';
+import { Activity, Employee, Lead, LeadStage, Tag } from '../../database/models/index.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import { AuthUser } from '../../types/index.js';
 import { normalizeEmail, normalizeMobile } from '../../utils/normalize.js';
@@ -9,6 +9,16 @@ export function getLeadScope(user: AuthUser): Record<string, unknown> {
     return {};
   }
   return { assignedTo: new mongoose.Types.ObjectId(user.id) };
+}
+
+async function resolveTagIds(tagIds?: string[]): Promise<mongoose.Types.ObjectId[]> {
+  if (!tagIds || tagIds.length === 0) return [];
+  const uniqueIds = Array.from(
+    new Set(tagIds.filter((id) => mongoose.Types.ObjectId.isValid(id)))
+  );
+  if (uniqueIds.length === 0) return [];
+  const existing = await Tag.find({ _id: { $in: uniqueIds } }).select('_id');
+  return existing.map((t) => t._id);
 }
 
 export async function ensureLeadAccess(user: AuthUser, leadId: string) {
@@ -30,6 +40,7 @@ export async function listLeads(
     limit: number;
     search?: string;
     stageId?: string;
+    tagId?: string;
     assignedTo?: string;
     sortBy: string;
     sortOrder: 'asc' | 'desc';
@@ -40,6 +51,10 @@ export async function listLeads(
 
   if (query.stageId && mongoose.Types.ObjectId.isValid(query.stageId)) {
     filter.stageId = new mongoose.Types.ObjectId(query.stageId);
+  }
+
+  if (query.tagId && mongoose.Types.ObjectId.isValid(query.tagId)) {
+    filter.tags = new mongoose.Types.ObjectId(query.tagId);
   }
 
   if (query.assignedTo && mongoose.Types.ObjectId.isValid(query.assignedTo)) {
@@ -68,6 +83,7 @@ export async function listLeads(
   const [leads, total] = await Promise.all([
     Lead.find(filter)
       .populate('stageId', 'name color position')
+      .populate('tags', 'name color')
       .populate('assignedTo', 'name email')
       .populate('createdBy', 'name email')
       .sort(sort)
@@ -94,6 +110,7 @@ export async function getLeadById(user: AuthUser, id: string) {
   const scope = getLeadScope(user);
   const lead = await Lead.findOne({ _id: id, ...scope })
     .populate('stageId', 'name color position')
+    .populate('tags', 'name color')
     .populate('assignedTo', 'name email')
     .populate('createdBy', 'name email');
 
@@ -112,6 +129,7 @@ export async function createLead(
     company?: string;
     source?: string;
     stageId?: string;
+    tags?: string[];
     assignedTo?: string;
   }
 ) {
@@ -169,6 +187,8 @@ export async function createLead(
     }
   }
 
+  const validTagIds = await resolveTagIds(input.tags);
+
   const lead = await Lead.create({
     name: input.name,
     mobile: input.mobile,
@@ -178,6 +198,7 @@ export async function createLead(
     company: input.company || undefined,
     source: input.source || undefined,
     stageId,
+    tags: validTagIds,
     assignedTo: assignedToId || undefined,
     createdBy: user.id,
   });
@@ -207,6 +228,7 @@ export async function updateLead(
     company?: string;
     source?: string;
     stageId?: string;
+    tags?: string[];
     assignedTo?: string | null;
   }
 ) {
@@ -262,6 +284,17 @@ export async function updateLead(
     oldValue.source = lead.source;
     newValue.source = input.source;
     lead.source = input.source || undefined;
+  }
+
+  if (input.tags !== undefined) {
+    const nextTagIds = await resolveTagIds(input.tags);
+    const prevIds = (lead.tags || []).map((t) => t.toString()).sort();
+    const nextIdsStr = nextTagIds.map((t) => t.toString()).sort();
+    if (JSON.stringify(prevIds) !== JSON.stringify(nextIdsStr)) {
+      oldValue.tags = prevIds;
+      newValue.tags = nextIdsStr;
+      lead.tags = nextTagIds;
+    }
   }
 
   if (input.assignedTo !== undefined && user.role === 'ADMIN') {

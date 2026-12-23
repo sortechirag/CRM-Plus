@@ -31,6 +31,14 @@ export interface LeadStage {
   updatedAt: string;
 }
 
+export interface Tag {
+  _id: string;
+  name: string;
+  color: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Lead {
   _id: string;
   name: string;
@@ -40,6 +48,7 @@ export interface Lead {
   company?: string;
   source?: string;
   stageId: LeadStage | string;
+  tags?: Tag[];
   assignedTo?: Pick<Employee, '_id' | 'name' | 'email'> | string | null;
   createdBy: Pick<Employee, '_id' | 'name' | 'email'> | string;
   createdAt: string;

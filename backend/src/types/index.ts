@@ -34,6 +34,16 @@ export interface ILeadStage {
   updatedAt: Date;
 }
 
+export interface ITag {
+  _id: Types.ObjectId;
+  name: string;
+  normalizedName: string;
+  color: string;
+  createdBy: Types.ObjectId;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export interface ILead {
   _id: Types.ObjectId;
   name: string;
@@ -44,6 +54,7 @@ export interface ILead {
   company?: string;
   source?: string;
   stageId: Types.ObjectId;
+  tags: Types.ObjectId[];
   assignedTo?: Types.ObjectId;
   createdBy: Types.ObjectId;
   createdAt: Date;

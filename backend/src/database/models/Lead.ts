@@ -11,6 +11,7 @@ const leadSchema = new Schema<ILead>(
     company: { type: String, trim: true },
     source: { type: String, trim: true },
     stageId: { type: Schema.Types.ObjectId, ref: 'LeadStage', required: true },
+    tags: [{ type: Schema.Types.ObjectId, ref: 'Tag' }],
     assignedTo: { type: Schema.Types.ObjectId, ref: 'Employee' },
     createdBy: { type: Schema.Types.ObjectId, ref: 'Employee', required: true },
   },
@@ -26,6 +27,7 @@ leadSchema.index(
 );
 leadSchema.index({ assignedTo: 1, stageId: 1 });
 leadSchema.index({ createdBy: 1 });
+leadSchema.index({ tags: 1 });
 leadSchema.index({ createdAt: -1 });
 
 export const Lead = mongoose.model<ILead>('Lead', leadSchema);

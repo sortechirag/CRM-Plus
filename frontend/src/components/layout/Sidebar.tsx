@@ -11,6 +11,7 @@ import {
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../lib/auth';
 import { cn, getInitials } from '../../lib/utils';
+import { Logo } from '../ui/Logo';
 
 interface SidebarProps {
   open: boolean;
@@ -66,12 +67,10 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         {/* Brand */}
         <div className="h-16 flex items-center justify-between px-[18px] border-b border-[#e5e7eb]">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-[8px] bg-[#2c1f5e] text-white flex items-center justify-center font-bold text-sm tracking-tight">
-              CR
-            </div>
+            <Logo size={32} />
             <div className="leading-tight">
               <strong className="block text-sm font-semibold text-[#2c1f5e]">
-                CRM System
+                CRM Plus
               </strong>
               <span className="text-[11.5px] text-[#6b7280]">
                 Lead Management

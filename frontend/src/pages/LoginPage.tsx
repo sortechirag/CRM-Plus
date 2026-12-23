@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { Button } from '../components/ui/Button';
 import { Card, CardBody } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
+import { Logo } from '../components/ui/Logo';
 import { useAuth } from '../lib/auth';
 
 const loginSchema = z.object({
@@ -50,14 +51,15 @@ export function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-[#f6f7f9] p-4">
       <div className="w-full max-w-[400px]">
         <div className="flex flex-col items-center mb-6">
-          <div className="w-11 h-11 rounded-[10px] bg-[#2c1f5e] text-white flex items-center justify-center font-bold text-base shadow-[0_4px_12px_rgba(44,31,94,0.2)] mb-3">
-            CR
-          </div>
+          <Logo
+            size={44}
+            className="mb-3 rounded-[10px] shadow-[0_4px_12px_rgba(44,31,94,0.2)]"
+          />
           <h1 className="text-xl font-semibold text-[#111827] tracking-tight">
             Sign in to your account
           </h1>
           <p className="text-[13px] text-[#6b7280] mt-1">
-            CRM Lead Management Portal
+            CRM Plus · Lead Management
           </p>
         </div>
 

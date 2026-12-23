@@ -5,3 +5,4 @@ export { Note } from './Note.js';
 export { Activity } from './Activity.js';
 export { AuthSession } from './AuthSession.js';
 export { ImportJob } from './ImportJob.js';
+export { Tag } from './Tag.js';

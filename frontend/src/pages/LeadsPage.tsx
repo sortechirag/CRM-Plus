@@ -13,10 +13,12 @@ import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { Select } from '../components/ui/Select';
 import { Spinner } from '../components/ui/Spinner';
+import { TagPill, TagSelector } from '../components/ui/TagSelector';
 import { useToast } from '../components/ui/Toast';
 import { useEmployees } from '../hooks/useEmployees';
 import { useCreateLead, useLeads } from '../hooks/useLeads';
 import { useStages } from '../hooks/useStages';
+import { useTags } from '../hooks/useTags';
 import { useAuth } from '../lib/auth';
 import { formatDate } from '../lib/utils';
 import type { LeadStage } from '../types';
@@ -43,8 +45,10 @@ export function LeadsPage() {
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [stageId, setStageId] = useState(searchParams.get('stageId') || '');
+  const [tagId, setTagId] = useState('');
   const [assignedTo, setAssignedTo] = useState('');
   const [createOpen, setCreateOpen] = useState(searchParams.get('new') === '1');
+  const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -67,10 +71,12 @@ export function LeadsPage() {
     limit: 20,
     search: debouncedSearch || undefined,
     stageId: stageId || undefined,
+    tagId: tagId || undefined,
     assignedTo: assignedTo || undefined,
   });
 
   const { data: stages = [] } = useStages();
+  const { data: tags = [] } = useTags();
   const { data: employees = [] } = useEmployees();
   const createLead = useCreateLead();
 
@@ -92,10 +98,12 @@ export function LeadsPage() {
         company: values.company || undefined,
         source: values.source || undefined,
         stageId: values.stageId || undefined,
+        tags: selectedTagIds.length > 0 ? selectedTagIds : undefined,
         assignedTo: values.assignedTo || undefined,
       });
       toast('Lead created successfully');
       reset();
+      setSelectedTagIds([]);
       setCreateOpen(false);
     } catch (err: unknown) {
       const msg =
@@ -158,6 +166,23 @@ export function LeadsPage() {
             </Select>
           </div>
 
+          <div className="w-40">
+            <Select
+              value={tagId}
+              onChange={(e) => {
+                setTagId(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">All tags</option>
+              {tags.map((t) => (
+                <option key={t._id} value={t._id}>
+                  {t.name}
+                </option>
+              ))}
+            </Select>
+          </div>
+
           {canFilterAssignee && (
             <div className="w-48">
               <Select
@@ -179,13 +204,14 @@ export function LeadsPage() {
             </div>
           )}
 
-          {(search || stageId || assignedTo) && (
+          {(search || stageId || tagId || assignedTo) && (
             <Button
               variant="ghost"
               size="sm"
               onClick={() => {
                 setSearch('');
                 setStageId('');
+                setTagId('');
                 setAssignedTo('');
                 setPage(1);
               }}
@@ -220,6 +246,7 @@ export function LeadsPage() {
                     <th className="py-2.5 px-4">Mobile</th>
                     <th className="py-2.5 px-4">Email</th>
                     <th className="py-2.5 px-4">Stage</th>
+                    <th className="py-2.5 px-4">Tags</th>
                     <th className="py-2.5 px-4">Assigned To</th>
                     <th className="py-2.5 px-4">Source</th>
                     <th className="py-2.5 px-4 text-right">Created</th>
@@ -255,6 +282,22 @@ export function LeadsPage() {
                             <Badge dot style={{ borderColor: stage.color, color: stage.color }}>
                               {stage.name}
                             </Badge>
+                          )}
+                        </td>
+                        <td className="py-3 px-4">
+                          {lead.tags && lead.tags.length > 0 ? (
+                            <div className="flex items-center gap-1 flex-wrap max-w-[200px]">
+                              {lead.tags.slice(0, 3).map((tag) => (
+                                <TagPill key={tag._id} tag={tag} />
+                              ))}
+                              {lead.tags.length > 3 && (
+                                <span className="text-[11px] text-[#6b7280] font-medium">
+                                  +{lead.tags.length - 3}
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-[#9ca3af]">—</span>
                           )}
                         </td>
                         <td className="py-3 px-4 text-[#4b5563]">{assignee}</td>
@@ -379,6 +422,14 @@ export function LeadsPage() {
               </Select>
             </div>
           )}
+
+          <div className="sm:col-span-2">
+            <TagSelector
+              label="Tags"
+              selectedIds={selectedTagIds}
+              onChange={setSelectedTagIds}
+            />
+          </div>
         </form>
       </Modal>
     </AppLayout>

@@ -7,6 +7,7 @@ export const createLeadSchema = z.object({
   company: z.string().trim().optional(),
   source: z.string().trim().optional(),
   stageId: z.string().optional(),
+  tags: z.array(z.string()).optional(),
   assignedTo: z.string().optional(),
 });
 
@@ -17,6 +18,7 @@ export const updateLeadSchema = z.object({
   company: z.string().trim().optional(),
   source: z.string().trim().optional(),
   stageId: z.string().optional(),
+  tags: z.array(z.string()).optional(),
   assignedTo: z.string().nullable().optional(),
 });
 
@@ -33,6 +35,7 @@ export const listLeadsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   search: z.string().trim().optional(),
   stageId: z.string().optional(),
+  tagId: z.string().optional(),
   assignedTo: z.string().optional(),
   sortBy: z.enum(['createdAt', 'updatedAt', 'name']).default('createdAt'),
   sortOrder: z.enum(['asc', 'desc']).default('desc'),

@@ -7,6 +7,7 @@ export interface LeadFilters {
   limit?: number;
   search?: string;
   stageId?: string;
+  tagId?: string;
   assignedTo?: string;
   sortBy?: 'createdAt' | 'updatedAt' | 'name';
   sortOrder?: 'asc' | 'desc';
@@ -43,6 +44,7 @@ export function useCreateLead() {
       company?: string;
       source?: string;
       stageId?: string;
+      tags?: string[];
       assignedTo?: string;
     }) => {
       const res = await api.post<ApiResponse<Lead>>('/leads', payload);
@@ -64,6 +66,7 @@ export function useUpdateLead(id: string) {
       email?: string;
       company?: string;
       source?: string;
+      tags?: string[];
       assignedTo?: string | null;
     }) => {
       const res = await api.patch<ApiResponse<Lead>>(`/leads/${id}`, payload);

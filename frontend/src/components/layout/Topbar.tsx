@@ -21,7 +21,7 @@ export function Topbar({ crumbs, onOpenMenu, actions }: TopbarProps) {
         </button>
 
         <nav className="flex items-center gap-1.5 text-[13px] text-[#6b7280] min-w-0" aria-label="Breadcrumb">
-          <span className="max-sm:hidden">CRM</span>
+          <span className="max-sm:hidden">CRM Plus</span>
           {crumbs.map((c, idx) => (
             <React.Fragment key={`${c}-${idx}`}>
               <ChevronRight className="w-3.5 h-3.5 text-[#9ca3af] max-sm:hidden shrink-0" />

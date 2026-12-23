@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { LeadStage } from '../../database/models/index.js';
 import { AppError } from '../../middleware/errorHandler.js';
 
@@ -36,4 +37,21 @@ export async function updateStage(
     throw new AppError('Stage not found', 404);
   }
   return stage;
+}
+
+export async function reorderStages(stageIds: string[]) {
+  const invalidId = stageIds.find((id) => !mongoose.Types.ObjectId.isValid(id));
+  if (invalidId) {
+    throw new AppError('Invalid stage ID in reorder list', 400);
+  }
+
+  const bulkOps = stageIds.map((id, index) => ({
+    updateOne: {
+      filter: { _id: new mongoose.Types.ObjectId(id) },
+      update: { $set: { position: index } },
+    },
+  }));
+
+  await LeadStage.bulkWrite(bulkOps);
+  return listStages();
 }

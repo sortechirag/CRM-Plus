@@ -12,6 +12,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { Input } from '../components/ui/Input';
 import { Select } from '../components/ui/Select';
 import { Spinner } from '../components/ui/Spinner';
+import { TagSelector } from '../components/ui/TagSelector';
 import { useToast } from '../components/ui/Toast';
 import { useEmployees } from '../hooks/useEmployees';
 import {
@@ -169,6 +170,15 @@ export function LeadDetailPage() {
     }
   };
 
+  const handleTagsChange = async (nextTagIds: string[]) => {
+    try {
+      await updateLead.mutateAsync({ tags: nextTagIds });
+      toast('Tags updated');
+    } catch {
+      toast('Failed to update tags', 'error');
+    }
+  };
+
   const handleAddNote = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!noteContent.trim()) return;
@@ -240,6 +250,13 @@ export function LeadDetailPage() {
                 {lead.email ? ` · ${lead.email}` : ''}
                 {lead.company ? ` · ${lead.company}` : ''}
               </p>
+              <div className="mt-3 max-w-md">
+                <TagSelector
+                  selectedIds={(lead.tags || []).map((t) => t._id)}
+                  onChange={handleTagsChange}
+                  disabled={updateLead.isPending}
+                />
+              </div>
             </div>
 
             {user?.role === 'ADMIN' && (

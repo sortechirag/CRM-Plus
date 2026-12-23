@@ -9,15 +9,19 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
-import { Plus } from 'lucide-react';
+import { Plus, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppLayout } from '../components/layout/AppLayout';
+import { StageManager } from '../components/pipeline/StageManager';
 import { Button } from '../components/ui/Button';
+import { Modal } from '../components/ui/Modal';
 import { Spinner } from '../components/ui/Spinner';
+import { TagPill } from '../components/ui/TagSelector';
 import { useToast } from '../components/ui/Toast';
 import { useLeads, useUpdateStage } from '../hooks/useLeads';
 import { useStages } from '../hooks/useStages';
+import { useAuth } from '../lib/auth';
 import { cn, formatDate, getInitials } from '../lib/utils';
 import type { Lead, LeadStage } from '../types';
 
@@ -36,6 +40,18 @@ function LeadCardContent({ lead }: { lead: Lead }) {
       {lead.company && (
         <div className="text-[11.5px] text-[#6b7280] mt-0.5 truncate">
           {lead.company}
+        </div>
+      )}
+      {lead.tags && lead.tags.length > 0 && (
+        <div className="flex items-center gap-1 flex-wrap mt-2">
+          {lead.tags.slice(0, 3).map((tag) => (
+            <TagPill key={tag._id} tag={tag} />
+          ))}
+          {lead.tags.length > 3 && (
+            <span className="text-[10.5px] text-[#6b7280] font-medium">
+              +{lead.tags.length - 3}
+            </span>
+          )}
         </div>
       )}
       <div className="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-[#f3f4f6]">
@@ -140,12 +156,14 @@ function KanbanColumn({
 
 export function PipelinePage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { toast } = useToast();
   const { data: stages = [], isLoading: stagesLoading } = useStages();
   const { data: leadsRes, isLoading: leadsLoading } = useLeads({ limit: 100 });
   const updateStage = useUpdateStage();
 
   const [activeLead, setActiveLead] = useState<Lead | null>(null);
+  const [manageStagesOpen, setManageStagesOpen] = useState(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -188,12 +206,23 @@ export function PipelinePage() {
     <AppLayout
       crumbs={['Pipeline']}
       actions={
-        <Button
-          icon={<Plus className="w-4 h-4" />}
-          onClick={() => navigate('/leads?new=1')}
-        >
-          New Lead
-        </Button>
+        <div className="flex items-center gap-2">
+          {user?.role === 'ADMIN' && (
+            <Button
+              variant="secondary"
+              icon={<SlidersHorizontal className="w-4 h-4" />}
+              onClick={() => setManageStagesOpen(true)}
+            >
+              Manage Stages
+            </Button>
+          )}
+          <Button
+            icon={<Plus className="w-4 h-4" />}
+            onClick={() => navigate('/leads?new=1')}
+          >
+            New Lead
+          </Button>
+        </div>
       }
     >
       <div className="mb-5">
@@ -242,6 +271,20 @@ export function PipelinePage() {
           </DragOverlay>
         </DndContext>
       )}
+
+      <Modal
+        open={manageStagesOpen}
+        onClose={() => setManageStagesOpen(false)}
+        title="Manage Pipeline Stages"
+        subtitle="Drag to rearrange, edit names/colors, or toggle stages"
+        footer={
+          <Button variant="secondary" onClick={() => setManageStagesOpen(false)}>
+            Done
+          </Button>
+        }
+      >
+        <StageManager />
+      </Modal>
     </AppLayout>
   );
 }

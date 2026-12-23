@@ -14,6 +14,7 @@ import importRoutes from './modules/imports/import.routes.js';
 import leadRoutes from './modules/leads/lead.routes.js';
 import noteRoutes from './modules/notes/note.routes.js';
 import stageRoutes from './modules/pipeline/stage.routes.js';
+import tagRoutes from './modules/tags/tag.routes.js';
 
 const app = express();
 
@@ -46,6 +47,7 @@ app.use('/api/v1/leads', leadRoutes);
 app.use('/api/v1/leads', noteRoutes);
 app.use('/api/v1/leads', activityRoutes);
 app.use('/api/v1/stages', stageRoutes);
+app.use('/api/v1/tags', tagRoutes);
 app.use('/api/v1/imports', importRoutes);
 
 app.use(errorHandler);

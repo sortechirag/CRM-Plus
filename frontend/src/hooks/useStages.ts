@@ -21,6 +21,7 @@ export function useCreateStage() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['stages'] });
+      qc.invalidateQueries({ queryKey: ['leads'] });
     },
   });
 }
@@ -42,6 +43,23 @@ export function useUpdateStageConfig() {
       return res.data.data;
     },
     onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['stages'] });
+      qc.invalidateQueries({ queryKey: ['leads'] });
+    },
+  });
+}
+
+export function useReorderStages() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (stageIds: string[]) => {
+      const res = await api.put<ApiResponse<LeadStage[]>>('/stages/reorder', {
+        stageIds,
+      });
+      return res.data.data;
+    },
+    onSuccess: (data) => {
+      qc.setQueryData(['stages'], data);
       qc.invalidateQueries({ queryKey: ['stages'] });
     },
   });

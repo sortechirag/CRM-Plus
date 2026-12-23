@@ -12,3 +12,7 @@ export const updateStageSchema = z.object({
   position: z.number().int().min(0).optional(),
   isActive: z.boolean().optional(),
 });
+
+export const reorderStagesSchema = z.object({
+  stageIds: z.array(z.string().min(1)).min(1, 'At least one stage ID is required'),
+});
