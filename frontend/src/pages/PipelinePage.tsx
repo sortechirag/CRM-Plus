@@ -9,18 +9,27 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
-import { Plus, SlidersHorizontal } from 'lucide-react';
-import { useState } from 'react';
+import { Plus, Search, SlidersHorizontal } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppLayout } from '../components/layout/AppLayout';
 import { StageManager } from '../components/pipeline/StageManager';
 import { Button } from '../components/ui/Button';
+import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
+import { Select } from '../components/ui/Select';
 import { Spinner } from '../components/ui/Spinner';
 import { TagPill } from '../components/ui/TagSelector';
 import { useToast } from '../components/ui/Toast';
-import { useLeads, useUpdateStage } from '../hooks/useLeads';
+import { useEmployees } from '../hooks/useEmployees';
+import {
+  type LeadFilters,
+  UNTOUCHED_DURATION_OPTIONS,
+  usePipelineColumnLeads,
+  useUpdateStage,
+} from '../hooks/useLeads';
 import { useStages } from '../hooks/useStages';
+import { useTags } from '../hooks/useTags';
 import { useAuth } from '../lib/auth';
 import { cn, formatDate, getInitials } from '../lib/utils';
 import type { Lead, LeadStage } from '../types';
@@ -107,22 +116,41 @@ function DraggableLeadCard({
 
 function KanbanColumn({
   stage,
-  leads,
+  filters,
   onCardClick,
 }: {
   stage: LeadStage;
-  leads: Lead[];
+  filters: Omit<LeadFilters, 'page' | 'limit' | 'stageId'>;
   onCardClick: (id: string) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({
     id: stage._id,
   });
 
+  const {
+    data,
+    isLoading,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = usePipelineColumnLeads(stage._id, filters);
+
+  const leads = data?.pages.flatMap((p) => p.data) || [];
+  const totalCount = data?.pages[0]?.pagination?.total ?? leads.length;
+
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    if (!hasNextPage || isFetchingNextPage) return;
+    const el = e.currentTarget;
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 80) {
+      fetchNextPage();
+    }
+  };
+
   return (
     <div
       ref={setNodeRef}
       className={cn(
-        'w-[272px] shrink-0 bg-[#f3f4f6] rounded-[8px] p-2.5 flex flex-col min-h-[420px] border transition-colors',
+        'w-[272px] shrink-0 bg-[#f3f4f6] rounded-[8px] p-2.5 flex flex-col border transition-colors',
         isOver ? 'border-[#2c1f5e] bg-[#f4f2fa]' : 'border-transparent'
       )}
     >
@@ -137,18 +165,38 @@ function KanbanColumn({
           </h4>
         </div>
         <span className="text-xs font-semibold text-[#6b7280] bg-white border border-[#e5e7eb] rounded-full px-2 py-0.5 tabular">
-          {leads.length}
+          {isLoading ? '–' : totalCount}
         </span>
       </div>
 
-      <div className="flex flex-col gap-2 flex-1">
-        {leads.map((lead) => (
-          <DraggableLeadCard
-            key={lead._id}
-            lead={lead}
-            onClick={() => onCardClick(lead._id)}
-          />
-        ))}
+      <div
+        onScroll={handleScroll}
+        className="flex flex-col gap-2 flex-1 max-h-[calc(100vh-290px)] min-h-[340px] overflow-y-auto pr-0.5"
+      >
+        {isLoading ? (
+          <div className="py-10 flex justify-center">
+            <Spinner size="sm" />
+          </div>
+        ) : leads.length === 0 ? (
+          <div className="py-10 text-center text-xs text-[#9ca3af]">
+            No leads
+          </div>
+        ) : (
+          <>
+            {leads.map((lead) => (
+              <DraggableLeadCard
+                key={lead._id}
+                lead={lead}
+                onClick={() => onCardClick(lead._id)}
+              />
+            ))}
+            {isFetchingNextPage && (
+              <div className="py-2 flex justify-center">
+                <Spinner size="sm" />
+              </div>
+            )}
+          </>
+        )}
       </div>
     </div>
   );
@@ -159,11 +207,24 @@ export function PipelinePage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const { data: stages = [], isLoading: stagesLoading } = useStages();
-  const { data: leadsRes, isLoading: leadsLoading } = useLeads({ limit: 100 });
+  const { data: tags = [] } = useTags();
+  const { data: employees = [] } = useEmployees();
   const updateStage = useUpdateStage();
 
+  const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [tagId, setTagId] = useState('');
+  const [assignedTo, setAssignedTo] = useState('');
+  const [untouched, setUntouched] = useState('');
   const [activeLead, setActiveLead] = useState<Lead | null>(null);
   const [manageStagesOpen, setManageStagesOpen] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [search]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -172,7 +233,14 @@ export function PipelinePage() {
   );
 
   const activeStages = stages.filter((s) => s.isActive);
-  const leads = leadsRes?.data || [];
+  const canFilterAssignee = user?.role === 'ADMIN' || user?.leadAccess === 'ALL';
+
+  const columnFilters: Omit<LeadFilters, 'page' | 'limit' | 'stageId'> = {
+    search: debouncedSearch || undefined,
+    tagId: tagId || undefined,
+    assignedTo: assignedTo || undefined,
+    untouched: untouched || undefined,
+  };
 
   const handleDragStart = (event: DragStartEvent) => {
     const lead = event.active.data.current?.lead as Lead | undefined;
@@ -186,7 +254,7 @@ export function PipelinePage() {
 
     const leadId = String(active.id);
     const targetStageId = String(over.id);
-    const lead = leads.find((l) => l._id === leadId);
+    const lead = active.data.current?.lead as Lead | undefined;
     if (!lead) return;
 
     const currentStageId =
@@ -225,7 +293,7 @@ export function PipelinePage() {
         </div>
       }
     >
-      <div className="mb-5">
+      <div className="mb-4">
         <h1 className="text-xl font-semibold text-[#111827] tracking-tight">
           Sales Pipeline
         </h1>
@@ -234,7 +302,76 @@ export function PipelinePage() {
         </p>
       </div>
 
-      {stagesLoading || leadsLoading ? (
+      {/* Search & Filter Toolbar */}
+      <div className="mb-4 bg-white border border-[#e5e7eb] rounded-[8px] px-4 py-3 flex items-center gap-2.5 flex-wrap">
+        <div className="w-full sm:w-64">
+          <Input
+            placeholder="Search name, mobile, email..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            icon={<Search className="w-3.5 h-3.5" />}
+          />
+        </div>
+
+        <div className="w-40">
+          <Select value={tagId} onChange={(e) => setTagId(e.target.value)}>
+            <option value="">All tags</option>
+            {tags.map((t) => (
+              <option key={t._id} value={t._id}>
+                {t.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+
+        {canFilterAssignee && (
+          <div className="w-48">
+            <Select
+              value={assignedTo}
+              onChange={(e) => setAssignedTo(e.target.value)}
+            >
+              <option value="">All employees</option>
+              {employees
+                .filter((e) => e.isActive)
+                .map((e) => (
+                  <option key={e._id} value={e._id}>
+                    {e.name}
+                  </option>
+                ))}
+            </Select>
+          </div>
+        )}
+
+        <div className="w-40">
+          <Select
+            value={untouched}
+            onChange={(e) => setUntouched(e.target.value)}
+          >
+            {UNTOUCHED_DURATION_OPTIONS.map((opt) => (
+              <option key={opt.value || 'all'} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </Select>
+        </div>
+
+        {(search || tagId || assignedTo || untouched) && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setSearch('');
+              setTagId('');
+              setAssignedTo('');
+              setUntouched('');
+            }}
+          >
+            Clear filters
+          </Button>
+        )}
+      </div>
+
+      {stagesLoading ? (
         <div className="py-16 flex justify-center">
           <Spinner size="lg" />
         </div>
@@ -245,21 +382,14 @@ export function PipelinePage() {
           onDragEnd={handleDragEnd}
         >
           <div className="flex gap-3 overflow-x-auto pb-4">
-            {activeStages.map((stage) => {
-              const stageLeads = leads.filter((l) => {
-                const sid =
-                  typeof l.stageId === 'object' ? l.stageId._id : l.stageId;
-                return sid === stage._id;
-              });
-              return (
-                <KanbanColumn
-                  key={stage._id}
-                  stage={stage}
-                  leads={stageLeads}
-                  onCardClick={(id) => navigate(`/leads/${id}`)}
-                />
-              );
-            })}
+            {activeStages.map((stage) => (
+              <KanbanColumn
+                key={stage._id}
+                stage={stage}
+                filters={columnFilters}
+                onCardClick={(id) => navigate(`/leads/${id}`)}
+              />
+            ))}
           </div>
 
           <DragOverlay>

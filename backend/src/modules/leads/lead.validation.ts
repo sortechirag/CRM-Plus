@@ -30,13 +30,35 @@ export const assignLeadSchema = z.object({
   assignedTo: z.string().nullable(),
 });
 
-export const listLeadsQuerySchema = z.object({
+const untouchedDurationSchema = z
+  .string()
+  .trim()
+  .regex(/^\d+[hdwm]$/i, 'Invalid untouched duration (e.g. 1d, 3d, 7d, 14d, 30d)')
+  .optional();
+
+const baseLeadQueryFields = {
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  search: z.string().trim().optional(),
   stageId: z.string().optional(),
   tagId: z.string().optional(),
   assignedTo: z.string().optional(),
+  untouched: untouchedDurationSchema,
+  source: z.string().trim().optional(),
   sortBy: z.enum(['createdAt', 'updatedAt', 'name']).default('createdAt'),
   sortOrder: z.enum(['asc', 'desc']).default('desc'),
+};
+
+export const listLeadsQuerySchema = z.object({
+  ...baseLeadQueryFields,
+  search: z.string().trim().optional(),
+});
+
+export const searchLeadsQuerySchema = z.object({
+  ...baseLeadQueryFields,
+  q: z.string().trim().optional(),
+  search: z.string().trim().optional(),
+});
+
+export const filterLeadsQuerySchema = z.object({
+  ...baseLeadQueryFields,
 });

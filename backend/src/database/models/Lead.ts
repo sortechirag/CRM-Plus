@@ -29,5 +29,8 @@ leadSchema.index({ assignedTo: 1, stageId: 1 });
 leadSchema.index({ createdBy: 1 });
 leadSchema.index({ tags: 1 });
 leadSchema.index({ createdAt: -1 });
+leadSchema.index({ updatedAt: -1 });
+leadSchema.index({ stageId: 1, createdAt: -1 });
+leadSchema.index({ stageId: 1, updatedAt: -1 });
 
 export const Lead = mongoose.model<ILead>('Lead', leadSchema);

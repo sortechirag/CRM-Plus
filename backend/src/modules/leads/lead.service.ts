@@ -33,19 +33,38 @@ export async function ensureLeadAccess(user: AuthUser, leadId: string) {
   return lead;
 }
 
-export async function listLeads(
-  user: AuthUser,
-  query: {
-    page: number;
-    limit: number;
-    search?: string;
-    stageId?: string;
-    tagId?: string;
-    assignedTo?: string;
-    sortBy: string;
-    sortOrder: 'asc' | 'desc';
+interface LeadQueryParams {
+  page: number;
+  limit: number;
+  search?: string;
+  q?: string;
+  stageId?: string;
+  tagId?: string;
+  assignedTo?: string;
+  untouched?: string;
+  source?: string;
+  sortBy: string;
+  sortOrder: 'asc' | 'desc';
+}
+
+const DURATION_UNIT_MS: Record<string, number> = {
+  h: 60 * 60 * 1000,
+  d: 24 * 60 * 60 * 1000,
+  w: 7 * 24 * 60 * 60 * 1000,
+  m: 30 * 24 * 60 * 60 * 1000,
+};
+
+function parseDurationToMs(duration: string): number {
+  const match = duration.trim().match(/^(\d+)([hdwm])$/i);
+  if (!match) {
+    throw new AppError('Invalid untouched duration format. Use e.g. 1d, 3d, 7d, 14d, 30d', 400);
   }
-) {
+  const value = Number(match[1]);
+  const unit = match[2].toLowerCase();
+  return value * DURATION_UNIT_MS[unit];
+}
+
+function buildLeadFilter(user: AuthUser, query: LeadQueryParams): Record<string, unknown> {
   const scope = getLeadScope(user);
   const filter: Record<string, unknown> = { ...scope };
 
@@ -63,8 +82,20 @@ export async function listLeads(
     }
   }
 
-  if (query.search) {
-    const escaped = query.search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (query.source) {
+    const escapedSource = query.source.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    filter.source = new RegExp(`^${escapedSource}$`, 'i');
+  }
+
+  if (query.untouched) {
+    const ms = parseDurationToMs(query.untouched);
+    const cutoff = new Date(Date.now() - ms);
+    filter.updatedAt = { $lte: cutoff };
+  }
+
+  const searchTerm = (query.q ?? query.search)?.trim();
+  if (searchTerm) {
+    const escaped = searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const regex = new RegExp(escaped, 'i');
     filter.$or = [
       { name: regex },
@@ -75,6 +106,10 @@ export async function listLeads(
     ];
   }
 
+  return filter;
+}
+
+async function executeLeadQuery(filter: Record<string, unknown>, query: LeadQueryParams) {
   const skip = (query.page - 1) * query.limit;
   const sort: Record<string, 1 | -1> = {
     [query.sortBy]: query.sortOrder === 'asc' ? 1 : -1,
@@ -101,6 +136,21 @@ export async function listLeads(
       totalPages: Math.ceil(total / query.limit) || 1,
     },
   };
+}
+
+export async function listLeads(user: AuthUser, query: LeadQueryParams) {
+  const filter = buildLeadFilter(user, query);
+  return executeLeadQuery(filter, query);
+}
+
+export async function searchLeads(user: AuthUser, query: LeadQueryParams) {
+  const filter = buildLeadFilter(user, query);
+  return executeLeadQuery(filter, query);
+}
+
+export async function filterLeads(user: AuthUser, query: LeadQueryParams) {
+  const filter = buildLeadFilter(user, query);
+  return executeLeadQuery(filter, query);
 }
 
 export async function getLeadById(user: AuthUser, id: string) {

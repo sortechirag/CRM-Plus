@@ -1,6 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import type { Activity, ApiResponse, Lead, Note } from '../types';
+
+export const UNTOUCHED_DURATION_OPTIONS = [
+  { value: '', label: 'Any activity' },
+  { value: '1d', label: 'Untouched 1d' },
+  { value: '3d', label: 'Untouched 3d' },
+  { value: '7d', label: 'Untouched 7d' },
+  { value: '14d', label: 'Untouched 14d' },
+  { value: '30d', label: 'Untouched 30d' },
+] as const;
 
 export interface LeadFilters {
   page?: number;
@@ -9,17 +18,82 @@ export interface LeadFilters {
   stageId?: string;
   tagId?: string;
   assignedTo?: string;
+  untouched?: string;
+  source?: string;
   sortBy?: 'createdAt' | 'updatedAt' | 'name';
   sortOrder?: 'asc' | 'desc';
+}
+
+async function fetchLeadsByEndpoint(filters: LeadFilters = {}): Promise<ApiResponse<Lead[]>> {
+  const { search, ...rest } = filters;
+  const trimmedSearch = search?.trim();
+
+  if (trimmedSearch) {
+    const res = await api.get<ApiResponse<Lead[]>>('/leads/search', {
+      params: { q: trimmedSearch, ...rest },
+    });
+    return res.data;
+  }
+
+  const hasFilter = Boolean(
+    rest.stageId || rest.tagId || rest.assignedTo || rest.untouched || rest.source
+  );
+  const endpoint = hasFilter ? '/leads/filter' : '/leads';
+  const res = await api.get<ApiResponse<Lead[]>>(endpoint, { params: rest });
+  return res.data;
 }
 
 export function useLeads(filters: LeadFilters = {}) {
   return useQuery({
     queryKey: ['leads', filters],
+    queryFn: () => fetchLeadsByEndpoint(filters),
+  });
+}
+
+export function useSearchLeads(query: string, filters: Omit<LeadFilters, 'search'> = {}) {
+  return useQuery({
+    queryKey: ['leads-search', query, filters],
     queryFn: async () => {
-      const res = await api.get<ApiResponse<Lead[]>>('/leads', { params: filters });
+      const res = await api.get<ApiResponse<Lead[]>>('/leads/search', {
+        params: { q: query, ...filters },
+      });
       return res.data;
     },
+    enabled: Boolean(query.trim()),
+  });
+}
+
+export function useFilterLeads(filters: Omit<LeadFilters, 'search'> = {}) {
+  return useQuery({
+    queryKey: ['leads-filter', filters],
+    queryFn: async () => {
+      const res = await api.get<ApiResponse<Lead[]>>('/leads/filter', {
+        params: filters,
+      });
+      return res.data;
+    },
+  });
+}
+
+export function usePipelineColumnLeads(
+  stageId: string,
+  filters: Omit<LeadFilters, 'page' | 'limit' | 'stageId'> = {}
+) {
+  return useInfiniteQuery({
+    queryKey: ['pipeline-leads', stageId, filters],
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) =>
+      fetchLeadsByEndpoint({
+        ...filters,
+        stageId,
+        page: pageParam,
+        limit: 20,
+      }),
+    getNextPageParam: (lastPage) => {
+      const p = lastPage.pagination;
+      return p && p.page < p.totalPages ? p.page + 1 : undefined;
+    },
+    enabled: Boolean(stageId),
   });
 }
 
@@ -52,6 +126,7 @@ export function useCreateLead() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['leads'] });
+      qc.invalidateQueries({ queryKey: ['pipeline-leads'] });
       qc.invalidateQueries({ queryKey: ['recent-activities'] });
     },
   });
@@ -74,6 +149,7 @@ export function useUpdateLead(id: string) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['leads'] });
+      qc.invalidateQueries({ queryKey: ['pipeline-leads'] });
       qc.invalidateQueries({ queryKey: ['lead', id] });
       qc.invalidateQueries({ queryKey: ['lead-activities', id] });
       qc.invalidateQueries({ queryKey: ['recent-activities'] });
@@ -90,6 +166,7 @@ export function useUpdateLeadTags() {
     },
     onSuccess: (_data, vars) => {
       qc.invalidateQueries({ queryKey: ['leads'] });
+      qc.invalidateQueries({ queryKey: ['pipeline-leads'] });
       qc.invalidateQueries({ queryKey: ['lead', vars.id] });
       qc.invalidateQueries({ queryKey: ['lead-activities', vars.id] });
       qc.invalidateQueries({ queryKey: ['recent-activities'] });
@@ -105,6 +182,7 @@ export function useDeleteLead() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['leads'] });
+      qc.invalidateQueries({ queryKey: ['pipeline-leads'] });
     },
   });
 }
@@ -118,6 +196,7 @@ export function useUpdateStage() {
     },
     onSuccess: (_data, vars) => {
       qc.invalidateQueries({ queryKey: ['leads'] });
+      qc.invalidateQueries({ queryKey: ['pipeline-leads'] });
       qc.invalidateQueries({ queryKey: ['lead', vars.id] });
       qc.invalidateQueries({ queryKey: ['lead-activities', vars.id] });
       qc.invalidateQueries({ queryKey: ['recent-activities'] });
@@ -134,6 +213,7 @@ export function useAssignLead() {
     },
     onSuccess: (_data, vars) => {
       qc.invalidateQueries({ queryKey: ['leads'] });
+      qc.invalidateQueries({ queryKey: ['pipeline-leads'] });
       qc.invalidateQueries({ queryKey: ['lead', vars.id] });
       qc.invalidateQueries({ queryKey: ['lead-activities', vars.id] });
     },

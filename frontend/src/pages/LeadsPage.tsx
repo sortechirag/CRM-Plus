@@ -16,7 +16,12 @@ import { Spinner } from '../components/ui/Spinner';
 import { TagPill, TagSelector } from '../components/ui/TagSelector';
 import { useToast } from '../components/ui/Toast';
 import { useEmployees } from '../hooks/useEmployees';
-import { useCreateLead, useLeads, useUpdateLeadTags } from '../hooks/useLeads';
+import {
+  UNTOUCHED_DURATION_OPTIONS,
+  useCreateLead,
+  useLeads,
+  useUpdateLeadTags,
+} from '../hooks/useLeads';
 import { useStages } from '../hooks/useStages';
 import { useTags } from '../hooks/useTags';
 import { useAuth } from '../lib/auth';
@@ -47,6 +52,7 @@ export function LeadsPage() {
   const [stageId, setStageId] = useState(searchParams.get('stageId') || '');
   const [tagId, setTagId] = useState('');
   const [assignedTo, setAssignedTo] = useState('');
+  const [untouched, setUntouched] = useState('');
   const [createOpen, setCreateOpen] = useState(searchParams.get('new') === '1');
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [tagModalLead, setTagModalLead] = useState<Lead | null>(null);
@@ -75,6 +81,7 @@ export function LeadsPage() {
     stageId: stageId || undefined,
     tagId: tagId || undefined,
     assignedTo: assignedTo || undefined,
+    untouched: untouched || undefined,
   });
 
   const { data: stages = [] } = useStages();
@@ -227,7 +234,23 @@ export function LeadsPage() {
             </div>
           )}
 
-          {(search || stageId || tagId || assignedTo) && (
+          <div className="w-40">
+            <Select
+              value={untouched}
+              onChange={(e) => {
+                setUntouched(e.target.value);
+                setPage(1);
+              }}
+            >
+              {UNTOUCHED_DURATION_OPTIONS.map((opt) => (
+                <option key={opt.value || 'all'} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          {(search || stageId || tagId || assignedTo || untouched) && (
             <Button
               variant="ghost"
               size="sm"
@@ -236,6 +259,7 @@ export function LeadsPage() {
                 setStageId('');
                 setTagId('');
                 setAssignedTo('');
+                setUntouched('');
                 setPage(1);
               }}
             >

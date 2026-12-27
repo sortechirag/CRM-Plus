@@ -4,8 +4,10 @@ import {
   assignLeadHandler,
   createLeadHandler,
   deleteLeadHandler,
+  filterLeadsHandler,
   getLeadHandler,
   listLeadsHandler,
+  searchLeadsHandler,
   updateLeadHandler,
   updateStageHandler,
 } from './lead.controller.js';
@@ -15,6 +17,8 @@ const router = Router();
 router.use(authenticate);
 
 router.get('/', listLeadsHandler);
+router.get('/search', searchLeadsHandler);
+router.get('/filter', filterLeadsHandler);
 router.post('/', createLeadHandler);
 router.get('/:id', getLeadHandler);
 router.patch('/:id', updateLeadHandler);

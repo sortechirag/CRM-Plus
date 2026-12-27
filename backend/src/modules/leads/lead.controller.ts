@@ -4,7 +4,9 @@ import * as leadService from './lead.service.js';
 import {
   assignLeadSchema,
   createLeadSchema,
+  filterLeadsQuerySchema,
   listLeadsQuerySchema,
+  searchLeadsQuerySchema,
   updateLeadSchema,
   updateStageSchema,
 } from './lead.validation.js';
@@ -12,6 +14,18 @@ import {
 export async function listLeadsHandler(req: AuthRequest, res: Response): Promise<void> {
   const query = listLeadsQuerySchema.parse(req.query);
   const { leads, pagination } = await leadService.listLeads(req.user!, query);
+  res.json({ success: true, data: leads, pagination });
+}
+
+export async function searchLeadsHandler(req: AuthRequest, res: Response): Promise<void> {
+  const query = searchLeadsQuerySchema.parse(req.query);
+  const { leads, pagination } = await leadService.searchLeads(req.user!, query);
+  res.json({ success: true, data: leads, pagination });
+}
+
+export async function filterLeadsHandler(req: AuthRequest, res: Response): Promise<void> {
+  const query = filterLeadsQuerySchema.parse(req.query);
+  const { leads, pagination } = await leadService.filterLeads(req.user!, query);
   res.json({ success: true, data: leads, pagination });
 }
 

@@ -1,4 +1,4 @@
-import { Activity, Note } from '../../database/models/index.js';
+import { Activity, Lead, Note } from '../../database/models/index.js';
 import { AuthUser } from '../../types/index.js';
 import { ensureLeadAccess } from '../leads/lead.service.js';
 
@@ -18,12 +18,15 @@ export async function createNote(user: AuthUser, leadId: string, content: string
     content,
   });
 
-  await Activity.create({
-    leadId,
-    actorId: user.id,
-    action: 'NOTE_ADDED',
-    newValue: { content },
-  });
+  await Promise.all([
+    Lead.updateOne({ _id: leadId }, { $set: { updatedAt: new Date() } }),
+    Activity.create({
+      leadId,
+      actorId: user.id,
+      action: 'NOTE_ADDED',
+      newValue: { content },
+    }),
+  ]);
 
   return Note.findById(note._id).populate('employeeId', 'name email');
 }
