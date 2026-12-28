@@ -1,0 +1,4 @@
+com.crmplus.app.test.app-androidTest-0 E:\Private\CRM-Project\crm-app\app\build\generated\res\resValues\androidTest\debug
+com.crmplus.app.test.app-mergeDebugAndroidTestResources-1 E:\Private\CRM-Project\crm-app\app\build\intermediates\incremental\debugAndroidTest\mergeDebugAndroidTestResources\merged.dir
+com.crmplus.app.test.app-mergeDebugAndroidTestResources-2 E:\Private\CRM-Project\crm-app\app\build\intermediates\incremental\debugAndroidTest\mergeDebugAndroidTestResources\stripped.dir
+com.crmplus.app.test.app-debugAndroidTest-3 E:\Private\CRM-Project\crm-app\app\build\intermediates\merged_res\debugAndroidTest\mergeDebugAndroidTestResources

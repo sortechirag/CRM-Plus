@@ -1,0 +1,191 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.crmplus.app"
+4    android:versionCode="1"
+5    android:versionName="1.0.0" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="26"
+9        android:targetSdkVersion="35" />
+10
+11    <uses-permission android:name="android.permission.INTERNET" />
+11-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:4:5-67
+11-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:4:22-64
+12    <uses-permission android:name="android.permission.CALL_PHONE" />
+12-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:5:5-69
+12-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:5:22-66
+13
+14    <uses-feature
+14-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:7:5-9:36
+15        android:name="android.hardware.telephony"
+15-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:8:9-50
+16        android:required="false" />
+16-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:9:9-33
+17
+18    <queries>
+18-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:11:5-23:15
+19        <package android:name="com.whatsapp" />
+19-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:12:9-48
+19-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:12:18-45
+20        <package android:name="com.whatsapp.w4b" />
+20-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:13:9-52
+20-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:13:18-49
+21        <package android:name="com.google.android.calendar" />
+21-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:14:9-63
+21-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:14:18-60
+22
+23        <intent>
+23-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:15:9-18:18
+24            <action android:name="android.intent.action.VIEW" />
+24-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:16:13-65
+24-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:16:21-62
+25
+26            <data android:scheme="https" />
+26-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:17:13-44
+26-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:17:19-41
+27        </intent>
+28        <intent>
+28-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:19:9-22:18
+29            <action android:name="android.intent.action.INSERT" />
+29-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:20:13-67
+29-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:20:21-64
+30
+31            <data android:mimeType="vnd.android.cursor.item/event" />
+31-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:17:13-44
+31-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:21:19-67
+32        </intent>
+33    </queries>
+34
+35    <permission
+35-->[androidx.core:core:1.15.0] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\ad4d3e1ead7f57a27d7945439f90f0bd\workspace\transformed\core-1.15.0\AndroidManifest.xml:22:5-24:47
+36        android:name="com.crmplus.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+36-->[androidx.core:core:1.15.0] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\ad4d3e1ead7f57a27d7945439f90f0bd\workspace\transformed\core-1.15.0\AndroidManifest.xml:23:9-81
+37        android:protectionLevel="signature" />
+37-->[androidx.core:core:1.15.0] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\ad4d3e1ead7f57a27d7945439f90f0bd\workspace\transformed\core-1.15.0\AndroidManifest.xml:24:9-44
+38
+39    <uses-permission android:name="com.crmplus.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+39-->[androidx.core:core:1.15.0] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\ad4d3e1ead7f57a27d7945439f90f0bd\workspace\transformed\core-1.15.0\AndroidManifest.xml:26:5-97
+39-->[androidx.core:core:1.15.0] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\ad4d3e1ead7f57a27d7945439f90f0bd\workspace\transformed\core-1.15.0\AndroidManifest.xml:26:22-94
+40
+41    <application
+41-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:25:5-43:19
+42        android:name="com.crmplus.app.CrmApplication"
+42-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:26:9-39
+43        android:allowBackup="true"
+43-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:27:9-35
+44        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+44-->[androidx.core:core:1.15.0] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\ad4d3e1ead7f57a27d7945439f90f0bd\workspace\transformed\core-1.15.0\AndroidManifest.xml:28:18-86
+45        android:debuggable="true"
+46        android:extractNativeLibs="false"
+47        android:icon="@mipmap/ic_launcher"
+47-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:28:9-43
+48        android:label="@string/app_name"
+48-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:29:9-41
+49        android:networkSecurityConfig="@xml/network_security_config"
+49-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:30:9-69
+50        android:roundIcon="@mipmap/ic_launcher_round"
+50-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:31:9-54
+51        android:supportsRtl="true"
+51-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:32:9-35
+52        android:theme="@style/Theme.CRMApp" >
+52-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:33:9-44
+53        <activity
+53-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:34:9-42:20
+54            android:name="com.crmplus.app.MainActivity"
+54-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:35:13-41
+55            android:exported="true"
+55-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:36:13-36
+56            android:windowSoftInputMode="adjustResize" >
+56-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:37:13-55
+57            <intent-filter>
+57-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:38:13-41:29
+58                <action android:name="android.intent.action.MAIN" />
+58-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:39:17-69
+58-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:39:25-66
+59
+60                <category android:name="android.intent.category.LAUNCHER" />
+60-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:40:17-77
+60-->E:\Private\CRM-Project\crm-app\app\src\main\AndroidManifest.xml:40:27-74
+61            </intent-filter>
+62        </activity>
+63        <activity
+63-->[androidx.compose.ui:ui-test-manifest:1.7.6] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\2befcb4fa4d48750ebe5adcfe174dbfb\workspace\transformed\ui-test-manifest-1.7.6\AndroidManifest.xml:23:9-25:39
+64            android:name="androidx.activity.ComponentActivity"
+64-->[androidx.compose.ui:ui-test-manifest:1.7.6] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\2befcb4fa4d48750ebe5adcfe174dbfb\workspace\transformed\ui-test-manifest-1.7.6\AndroidManifest.xml:24:13-63
+65            android:exported="true" />
+65-->[androidx.compose.ui:ui-test-manifest:1.7.6] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\2befcb4fa4d48750ebe5adcfe174dbfb\workspace\transformed\ui-test-manifest-1.7.6\AndroidManifest.xml:25:13-36
+66        <activity
+66-->[androidx.compose.ui:ui-tooling-android:1.7.6] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\ae451c90f1918cb78993c686788a20b2\workspace\transformed\ui-tooling-release\AndroidManifest.xml:23:9-25:39
+67            android:name="androidx.compose.ui.tooling.PreviewActivity"
+67-->[androidx.compose.ui:ui-tooling-android:1.7.6] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\ae451c90f1918cb78993c686788a20b2\workspace\transformed\ui-tooling-release\AndroidManifest.xml:24:13-71
+68            android:exported="true" />
+68-->[androidx.compose.ui:ui-tooling-android:1.7.6] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\ae451c90f1918cb78993c686788a20b2\workspace\transformed\ui-tooling-release\AndroidManifest.xml:25:13-36
+69
+70        <provider
+70-->[androidx.emoji2:emoji2:1.3.0] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\12c6759f8c5d68874f1eda9ba80e3349\workspace\transformed\emoji2-1.3.0\AndroidManifest.xml:24:9-32:20
+71            android:name="androidx.startup.InitializationProvider"
+71-->[androidx.emoji2:emoji2:1.3.0] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\12c6759f8c5d68874f1eda9ba80e3349\workspace\transformed\emoji2-1.3.0\AndroidManifest.xml:25:13-67
+72            android:authorities="com.crmplus.app.androidx-startup"
+72-->[androidx.emoji2:emoji2:1.3.0] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\12c6759f8c5d68874f1eda9ba80e3349\workspace\transformed\emoji2-1.3.0\AndroidManifest.xml:26:13-68
+73            android:exported="false" >
+73-->[androidx.emoji2:emoji2:1.3.0] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\12c6759f8c5d68874f1eda9ba80e3349\workspace\transformed\emoji2-1.3.0\AndroidManifest.xml:27:13-37
+74            <meta-data
+74-->[androidx.emoji2:emoji2:1.3.0] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\12c6759f8c5d68874f1eda9ba80e3349\workspace\transformed\emoji2-1.3.0\AndroidManifest.xml:29:13-31:52
+75                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+75-->[androidx.emoji2:emoji2:1.3.0] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\12c6759f8c5d68874f1eda9ba80e3349\workspace\transformed\emoji2-1.3.0\AndroidManifest.xml:30:17-75
+76                android:value="androidx.startup" />
+76-->[androidx.emoji2:emoji2:1.3.0] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\12c6759f8c5d68874f1eda9ba80e3349\workspace\transformed\emoji2-1.3.0\AndroidManifest.xml:31:17-49
+77            <meta-data
+77-->[androidx.lifecycle:lifecycle-process:2.8.7] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\ffd8c000161aedcc135d257bdd3fe552\workspace\transformed\lifecycle-process-2.8.7\AndroidManifest.xml:29:13-31:52
+78                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+78-->[androidx.lifecycle:lifecycle-process:2.8.7] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\ffd8c000161aedcc135d257bdd3fe552\workspace\transformed\lifecycle-process-2.8.7\AndroidManifest.xml:30:17-78
+79                android:value="androidx.startup" />
+79-->[androidx.lifecycle:lifecycle-process:2.8.7] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\ffd8c000161aedcc135d257bdd3fe552\workspace\transformed\lifecycle-process-2.8.7\AndroidManifest.xml:31:17-49
+80            <meta-data
+80-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\7f0c1deb5493698045445456a2803f3e\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:29:13-31:52
+81                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+81-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\7f0c1deb5493698045445456a2803f3e\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:30:17-85
+82                android:value="androidx.startup" />
+82-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\7f0c1deb5493698045445456a2803f3e\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:31:17-49
+83        </provider>
+84
+85        <receiver
+85-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\7f0c1deb5493698045445456a2803f3e\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:34:9-52:20
+86            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+86-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\7f0c1deb5493698045445456a2803f3e\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:35:13-76
+87            android:directBootAware="false"
+87-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\7f0c1deb5493698045445456a2803f3e\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:36:13-44
+88            android:enabled="true"
+88-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\7f0c1deb5493698045445456a2803f3e\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:37:13-35
+89            android:exported="true"
+89-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\7f0c1deb5493698045445456a2803f3e\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:38:13-36
+90            android:permission="android.permission.DUMP" >
+90-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\7f0c1deb5493698045445456a2803f3e\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:39:13-57
+91            <intent-filter>
+91-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\7f0c1deb5493698045445456a2803f3e\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:40:13-42:29
+92                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+92-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\7f0c1deb5493698045445456a2803f3e\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:41:17-91
+92-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\7f0c1deb5493698045445456a2803f3e\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:41:25-88
+93            </intent-filter>
+94            <intent-filter>
+94-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\7f0c1deb5493698045445456a2803f3e\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:43:13-45:29
+95                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+95-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\7f0c1deb5493698045445456a2803f3e\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:44:17-85
+95-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\7f0c1deb5493698045445456a2803f3e\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:44:25-82
+96            </intent-filter>
+97            <intent-filter>
+97-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\7f0c1deb5493698045445456a2803f3e\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:46:13-48:29
+98                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+98-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\7f0c1deb5493698045445456a2803f3e\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:47:17-88
+98-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\7f0c1deb5493698045445456a2803f3e\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:47:25-85
+99            </intent-filter>
+100            <intent-filter>
+100-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\7f0c1deb5493698045445456a2803f3e\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:49:13-51:29
+101                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+101-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\7f0c1deb5493698045445456a2803f3e\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:50:17-95
+101-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Chintu\.gradle\caches\9.1.0\transforms\7f0c1deb5493698045445456a2803f3e\workspace\transformed\profileinstaller-1.3.1\AndroidManifest.xml:50:25-92
+102            </intent-filter>
+103        </receiver>
+104    </application>
+105
+106</manifest>
