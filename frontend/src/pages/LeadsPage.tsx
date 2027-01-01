@@ -1,13 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ChevronLeft, ChevronRight, Plus, Search, Tag as TagIcon, Users } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 import { AppLayout } from '../components/layout/AppLayout';
+import { BulkActionBar } from '../components/leads/BulkActionBar';
+import { LeadTagsModal } from '../components/leads/LeadTagsModal';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card, CardBody } from '../components/ui/Card';
+import { Checkbox } from '../components/ui/Checkbox';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
@@ -20,12 +23,12 @@ import {
   UNTOUCHED_DURATION_OPTIONS,
   useCreateLead,
   useLeads,
-  useUpdateLeadTags,
 } from '../hooks/useLeads';
+import { useSelection } from '../hooks/useSelection';
 import { useStages } from '../hooks/useStages';
 import { useTags } from '../hooks/useTags';
 import { useAuth } from '../lib/auth';
-import { formatDate } from '../lib/utils';
+import { cn, formatDate } from '../lib/utils';
 import type { Lead, LeadStage } from '../types';
 
 const createLeadSchema = z.object({
@@ -46,25 +49,60 @@ export function LeadsPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [stageId, setStageId] = useState(searchParams.get('stageId') || '');
-  const [tagId, setTagId] = useState('');
-  const [assignedTo, setAssignedTo] = useState('');
-  const [untouched, setUntouched] = useState('');
+  // Page and filters live in the URL so they survive refresh and back navigation
+  const page = Math.max(1, Math.floor(Number(searchParams.get('page'))) || 1);
+  const urlSearch = searchParams.get('search') || '';
+  const stageId = searchParams.get('stageId') || '';
+  const tagId = searchParams.get('tagId') || '';
+  const assignedTo = searchParams.get('assignedTo') || '';
+  const untouched = searchParams.get('untouched') || '';
+
+  // The input updates instantly; the URL follows once typing pauses
+  const [search, setSearch] = useState(urlSearch);
+  const [lastUrlSearch, setLastUrlSearch] = useState(urlSearch);
+  if (lastUrlSearch !== urlSearch) {
+    setLastUrlSearch(urlSearch);
+    setSearch(urlSearch);
+  }
+
+  const setPage = useCallback(
+    (next: number, replace = false) =>
+      setSearchParams(
+        (prev) => {
+          const params = new URLSearchParams(prev);
+          if (next > 1) params.set('page', String(next));
+          else params.delete('page');
+          return params;
+        },
+        { replace }
+      ),
+    [setSearchParams]
+  );
+
+  const setFilter = useCallback(
+    (key: 'search' | 'stageId' | 'tagId' | 'assignedTo' | 'untouched', value: string) =>
+      setSearchParams(
+        (prev) => {
+          const params = new URLSearchParams(prev);
+          if (value) params.set(key, value);
+          else params.delete(key);
+          params.delete('page');
+          return params;
+        },
+        { replace: true }
+      ),
+    [setSearchParams]
+  );
+
   const [createOpen, setCreateOpen] = useState(searchParams.get('new') === '1');
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [tagModalLead, setTagModalLead] = useState<Lead | null>(null);
-  const [modalTagIds, setModalTagIds] = useState<string[]>([]);
 
   useEffect(() => {
-    const t = setTimeout(() => {
-      setDebouncedSearch(search);
-      setPage(1);
-    }, 300);
+    if (search === urlSearch) return;
+    const t = setTimeout(() => setFilter('search', search), 300);
     return () => clearTimeout(t);
-  }, [search]);
+  }, [search, urlSearch, setFilter]);
 
   useEffect(() => {
     if (searchParams.get('new') === '1') {
@@ -77,18 +115,22 @@ export function LeadsPage() {
   const { data: leadsRes, isLoading } = useLeads({
     page,
     limit: 20,
-    search: debouncedSearch || undefined,
+    search: urlSearch || undefined,
     stageId: stageId || undefined,
     tagId: tagId || undefined,
     assignedTo: assignedTo || undefined,
     untouched: untouched || undefined,
   });
 
+  // Selection carries across pages but not across filter changes
+  const { selected, setMany, clear } = useSelection(
+    JSON.stringify([urlSearch, stageId, tagId, assignedTo, untouched])
+  );
+
   const { data: stages = [] } = useStages();
   const { data: tags = [] } = useTags();
   const { data: employees = [] } = useEmployees();
   const createLead = useCreateLead();
-  const updateLeadTags = useUpdateLeadTags();
 
   const {
     register,
@@ -123,28 +165,17 @@ export function LeadsPage() {
     }
   };
 
-  const openTagModal = (lead: Lead, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setTagModalLead(lead);
-    setModalTagIds((lead.tags || []).map((t) => t._id));
-  };
-
-  const handleSaveRowTags = async () => {
-    if (!tagModalLead) return;
-    try {
-      await updateLeadTags.mutateAsync({
-        id: tagModalLead._id,
-        tags: modalTagIds,
-      });
-      toast('Tags updated');
-      setTagModalLead(null);
-    } catch {
-      toast('Failed to update tags', 'error');
-    }
-  };
-
   const leads = leadsRes?.data || [];
   const pagination = leadsRes?.pagination;
+  const totalPages = pagination?.totalPages;
+
+  // A saved URL can point past the last page once leads are moved or deleted
+  useEffect(() => {
+    if (totalPages && page > totalPages) setPage(totalPages, true);
+  }, [page, totalPages, setPage]);
+
+  const pageIds = leads.map((l) => l._id);
+  const selectedOnPage = pageIds.filter((id) => selected.has(id)).length;
   const canFilterAssignee = user?.role === 'ADMIN' || user?.leadAccess === 'ALL';
 
   return (
@@ -180,10 +211,7 @@ export function LeadsPage() {
           <div className="w-44">
             <Select
               value={stageId}
-              onChange={(e) => {
-                setStageId(e.target.value);
-                setPage(1);
-              }}
+              onChange={(e) => setFilter('stageId', e.target.value)}
             >
               <option value="">All stages</option>
               {stages
@@ -199,10 +227,7 @@ export function LeadsPage() {
           <div className="w-40">
             <Select
               value={tagId}
-              onChange={(e) => {
-                setTagId(e.target.value);
-                setPage(1);
-              }}
+              onChange={(e) => setFilter('tagId', e.target.value)}
             >
               <option value="">All tags</option>
               {tags.map((t) => (
@@ -217,10 +242,7 @@ export function LeadsPage() {
             <div className="w-48">
               <Select
                 value={assignedTo}
-                onChange={(e) => {
-                  setAssignedTo(e.target.value);
-                  setPage(1);
-                }}
+                onChange={(e) => setFilter('assignedTo', e.target.value)}
               >
                 <option value="">All employees</option>
                 {employees
@@ -237,10 +259,7 @@ export function LeadsPage() {
           <div className="w-40">
             <Select
               value={untouched}
-              onChange={(e) => {
-                setUntouched(e.target.value);
-                setPage(1);
-              }}
+              onChange={(e) => setFilter('untouched', e.target.value)}
             >
               {UNTOUCHED_DURATION_OPTIONS.map((opt) => (
                 <option key={opt.value || 'all'} value={opt.value}>
@@ -256,11 +275,7 @@ export function LeadsPage() {
               size="sm"
               onClick={() => {
                 setSearch('');
-                setStageId('');
-                setTagId('');
-                setAssignedTo('');
-                setUntouched('');
-                setPage(1);
+                setSearchParams({}, { replace: true });
               }}
             >
               Clear filters
@@ -289,6 +304,15 @@ export function LeadsPage() {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-[#e5e7eb] text-[12px] font-medium text-[#6b7280] bg-[#fcfcfd]">
+                    <th className="py-2.5 pl-4 w-8">
+                      <Checkbox
+                        label="Select all leads on this page"
+                        checked={selectedOnPage === pageIds.length}
+                        indeterminate={selectedOnPage > 0}
+                        onChange={(on) => setMany(pageIds, on)}
+                        className="block"
+                      />
+                    </th>
                     <th className="py-2.5 px-4">Name</th>
                     <th className="py-2.5 px-4">Mobile</th>
                     <th className="py-2.5 px-4">Email</th>
@@ -315,8 +339,19 @@ export function LeadsPage() {
                       <tr
                         key={lead._id}
                         onClick={() => navigate(`/leads/${lead._id}`)}
-                        className="hover:bg-[#f9fafb] cursor-pointer transition-colors"
+                        className={cn(
+                          'cursor-pointer transition-colors',
+                          selected.has(lead._id) ? 'bg-[#f4f2fa]' : 'hover:bg-[#f9fafb]'
+                        )}
                       >
+                        <td className="py-3 pl-4" onClick={(e) => e.stopPropagation()}>
+                          <Checkbox
+                            label={`Select ${lead.name}`}
+                            checked={selected.has(lead._id)}
+                            onChange={(on) => setMany([lead._id], on)}
+                            className="block"
+                          />
+                        </td>
                         <td className="py-3 px-4">
                           <div className="font-medium text-[#111827]">{lead.name}</div>
                           {lead.company && (
@@ -361,7 +396,7 @@ export function LeadsPage() {
                             type="button"
                             variant="ghost"
                             size="sm"
-                            onClick={(e) => openTagModal(lead, e)}
+                            onClick={() => setTagModalLead(lead)}
                             icon={<TagIcon className="w-3.5 h-3.5" />}
                             title="Attach tags"
                           >
@@ -388,7 +423,7 @@ export function LeadsPage() {
                   variant="secondary"
                   size="sm"
                   disabled={page <= 1}
-                  onClick={() => setPage((p) => p - 1)}
+                  onClick={() => setPage(page - 1)}
                   icon={<ChevronLeft className="w-3.5 h-3.5" />}
                 >
                   Prev
@@ -397,7 +432,7 @@ export function LeadsPage() {
                   variant="secondary"
                   size="sm"
                   disabled={page >= pagination.totalPages}
-                  onClick={() => setPage((p) => p + 1)}
+                  onClick={() => setPage(page + 1)}
                 >
                   Next <ChevronRight className="w-3.5 h-3.5" />
                 </Button>
@@ -496,35 +531,15 @@ export function LeadsPage() {
         </form>
       </Modal>
 
-      {/* Attach Tags Modal */}
-      <Modal
-        open={Boolean(tagModalLead)}
-        onClose={() => setTagModalLead(null)}
-        title={tagModalLead ? `Attach Tags — ${tagModalLead.name}` : 'Attach Tags'}
-        subtitle="Select existing tags or create a new colored tag"
-        size="sm"
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setTagModalLead(null)}>
-              Cancel
-            </Button>
-            <Button
-              onClick={handleSaveRowTags}
-              loading={updateLeadTags.isPending}
-            >
-              Save Tags
-            </Button>
-          </>
-        }
-      >
-        <div className="min-h-[280px]">
-          <TagSelector
-            label="Tags"
-            selectedIds={modalTagIds}
-            onChange={setModalTagIds}
-          />
-        </div>
-      </Modal>
+      {tagModalLead && (
+        <LeadTagsModal
+          key={tagModalLead._id}
+          lead={tagModalLead}
+          onClose={() => setTagModalLead(null)}
+        />
+      )}
+
+      <BulkActionBar leadIds={[...selected]} onClear={clear} />
     </AppLayout>
   );
 }

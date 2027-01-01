@@ -9,12 +9,15 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
-import { Plus, Search, SlidersHorizontal } from 'lucide-react';
+import { Plus, Search, SlidersHorizontal, Tag as TagIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppLayout } from '../components/layout/AppLayout';
+import { BulkActionBar } from '../components/leads/BulkActionBar';
+import { LeadTagsModal } from '../components/leads/LeadTagsModal';
 import { StageManager } from '../components/pipeline/StageManager';
 import { Button } from '../components/ui/Button';
+import { Checkbox } from '../components/ui/Checkbox';
 import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { Select } from '../components/ui/Select';
@@ -25,16 +28,32 @@ import { useEmployees } from '../hooks/useEmployees';
 import {
   type LeadFilters,
   UNTOUCHED_DURATION_OPTIONS,
+  useBulkUpdateStage,
   usePipelineColumnLeads,
   useUpdateStage,
 } from '../hooks/useLeads';
+import { useSelection } from '../hooks/useSelection';
 import { useStages } from '../hooks/useStages';
 import { useTags } from '../hooks/useTags';
 import { useAuth } from '../lib/auth';
-import { cn, formatDate, getInitials } from '../lib/utils';
+import { cn, formatDate, getErrorMessage, getInitials } from '../lib/utils';
 import type { Lead, LeadStage } from '../types';
 
-function LeadCardContent({ lead }: { lead: Lead }) {
+interface CardActions {
+  selected: ReadonlySet<string>;
+  onSelect: (ids: string[], on: boolean) => void;
+  onEditTags: (lead: Lead) => void;
+}
+
+function LeadCardContent({
+  lead,
+  checkbox,
+  tagButton,
+}: {
+  lead: Lead;
+  checkbox?: React.ReactNode;
+  tagButton?: React.ReactNode;
+}) {
   const assignee =
     typeof lead.assignedTo === 'object' && lead.assignedTo
       ? lead.assignedTo.name
@@ -42,8 +61,11 @@ function LeadCardContent({ lead }: { lead: Lead }) {
 
   return (
     <>
-      <div className="font-medium text-[13px] text-[#111827] truncate">
-        {lead.name}
+      <div className="flex items-center justify-between gap-2">
+        <div className="font-medium text-[13px] text-[#111827] truncate">
+          {lead.name}
+        </div>
+        {checkbox}
       </div>
       <div className="text-xs text-[#6b7280] mt-0.5 tabular">{lead.mobile}</div>
       {lead.company && (
@@ -51,16 +73,17 @@ function LeadCardContent({ lead }: { lead: Lead }) {
           {lead.company}
         </div>
       )}
-      {lead.tags && lead.tags.length > 0 && (
+      {((lead.tags && lead.tags.length > 0) || tagButton) && (
         <div className="flex items-center gap-1 flex-wrap mt-2">
-          {lead.tags.slice(0, 3).map((tag) => (
+          {lead.tags?.slice(0, 3).map((tag) => (
             <TagPill key={tag._id} tag={tag} />
           ))}
-          {lead.tags.length > 3 && (
+          {lead.tags && lead.tags.length > 3 && (
             <span className="text-[10.5px] text-[#6b7280] font-medium">
               +{lead.tags.length - 3}
             </span>
           )}
+          {tagButton}
         </div>
       )}
       <div className="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-[#f3f4f6]">
@@ -89,10 +112,14 @@ function LeadCardContent({ lead }: { lead: Lead }) {
 function DraggableLeadCard({
   lead,
   onClick,
+  selected,
+  onSelect,
+  onEditTags,
 }: {
   lead: Lead;
   onClick: () => void;
-}) {
+} & CardActions) {
+  const isSelected = selected.has(lead._id);
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: lead._id,
     data: { lead },
@@ -106,10 +133,35 @@ function DraggableLeadCard({
       onClick={onClick}
       className={cn(
         'bg-white border border-[#e5e7eb] rounded-[8px] p-3 shadow-[0_1px_2px_rgba(16,24,40,0.05)] cursor-grab active:cursor-grabbing hover:border-[#cfc7e8] transition-colors',
+        isSelected && 'border-[#2c1f5e] bg-[#faf9fd]',
         isDragging && 'opacity-40'
       )}
     >
-      <LeadCardContent lead={lead} />
+      <LeadCardContent
+        lead={lead}
+        checkbox={
+          <Checkbox
+            label={`Select ${lead.name}`}
+            checked={isSelected}
+            onChange={(on) => onSelect([lead._id], on)}
+          />
+        }
+        tagButton={
+          <button
+            type="button"
+            aria-label={`Add tag to ${lead.name}`}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              onEditTags(lead);
+            }}
+            className="inline-flex items-center gap-1 h-[22px] px-2 rounded-full text-[11.5px] font-medium text-[#4b5563] bg-[#f3f4f6] hover:bg-[#e5e7eb] hover:text-[#111827] transition-colors cursor-pointer"
+          >
+            <TagIcon className="w-3 h-3" />
+            Add tag
+          </button>
+        }
+      />
     </div>
   );
 }
@@ -118,11 +170,12 @@ function KanbanColumn({
   stage,
   filters,
   onCardClick,
+  ...cardActions
 }: {
   stage: LeadStage;
   filters: Omit<LeadFilters, 'page' | 'limit' | 'stageId'>;
   onCardClick: (id: string) => void;
-}) {
+} & CardActions) {
   const { setNodeRef, isOver } = useDroppable({
     id: stage._id,
   });
@@ -136,6 +189,8 @@ function KanbanColumn({
   } = usePipelineColumnLeads(stage._id, filters);
 
   const leads = data?.pages.flatMap((p) => p.data) || [];
+  const leadIds = leads.map((l) => l._id);
+  const selectedCount = leadIds.filter((id) => cardActions.selected.has(id)).length;
   const totalCount = data?.pages[0]?.pagination?.total ?? leads.length;
 
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
@@ -156,6 +211,14 @@ function KanbanColumn({
     >
       <div className="flex items-center justify-between px-1.5 pb-2.5">
         <div className="flex items-center gap-2">
+          {leads.length > 0 && (
+            <Checkbox
+              label={`Select all loaded leads in ${stage.name}`}
+              checked={selectedCount === leads.length}
+              indeterminate={selectedCount > 0}
+              onChange={(on) => cardActions.onSelect(leadIds, on)}
+            />
+          )}
           <span
             className="w-2.5 h-2.5 rounded-full shrink-0"
             style={{ backgroundColor: stage.color }}
@@ -188,6 +251,7 @@ function KanbanColumn({
                 key={lead._id}
                 lead={lead}
                 onClick={() => onCardClick(lead._id)}
+                {...cardActions}
               />
             ))}
             {isFetchingNextPage && (
@@ -210,6 +274,7 @@ export function PipelinePage() {
   const { data: tags = [] } = useTags();
   const { data: employees = [] } = useEmployees();
   const updateStage = useUpdateStage();
+  const bulkUpdateStage = useBulkUpdateStage();
 
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -217,6 +282,7 @@ export function PipelinePage() {
   const [assignedTo, setAssignedTo] = useState('');
   const [untouched, setUntouched] = useState('');
   const [activeLead, setActiveLead] = useState<Lead | null>(null);
+  const [tagModalLead, setTagModalLead] = useState<Lead | null>(null);
   const [manageStagesOpen, setManageStagesOpen] = useState(false);
 
   useEffect(() => {
@@ -242,6 +308,22 @@ export function PipelinePage() {
     untouched: untouched || undefined,
   };
 
+  const { selected, setMany, clear } = useSelection(JSON.stringify(columnFilters));
+
+  const moveSelected = async (stageId: string) => {
+    try {
+      const { updated } = await bulkUpdateStage.mutateAsync({
+        leadIds: [...selected],
+        stageId,
+      });
+      const stageName = activeStages.find((s) => s._id === stageId)?.name || 'new stage';
+      toast(`Moved ${updated} lead${updated === 1 ? '' : 's'} to ${stageName}`);
+      clear();
+    } catch (err: unknown) {
+      toast(getErrorMessage(err, 'Failed to move leads'), 'error');
+    }
+  };
+
   const handleDragStart = (event: DragStartEvent) => {
     const lead = event.active.data.current?.lead as Lead | undefined;
     if (lead) setActiveLead(lead);
@@ -260,6 +342,12 @@ export function PipelinePage() {
     const currentStageId =
       typeof lead.stageId === 'object' ? lead.stageId._id : lead.stageId;
     if (currentStageId === targetStageId) return;
+
+    // Dragging a selected card moves the whole selection
+    if (selected.size > 1 && selected.has(leadId)) {
+      await moveSelected(targetStageId);
+      return;
+    }
 
     try {
       await updateStage.mutateAsync({ id: leadId, stageId: targetStageId });
@@ -298,7 +386,7 @@ export function PipelinePage() {
           Sales Pipeline
         </h1>
         <p className="text-[13px] text-[#6b7280] mt-0.5">
-          Drag and drop lead cards between stages to update their progress
+          Drag lead cards between stages, or select several to move or update them together
         </p>
       </div>
 
@@ -388,14 +476,22 @@ export function PipelinePage() {
                 stage={stage}
                 filters={columnFilters}
                 onCardClick={(id) => navigate(`/leads/${id}`)}
+                selected={selected}
+                onSelect={setMany}
+                onEditTags={setTagModalLead}
               />
             ))}
           </div>
 
           <DragOverlay>
             {activeLead ? (
-              <div className="w-[252px] bg-white border border-[#2c1f5e] rounded-[8px] p-3 shadow-[0_16px_40px_rgba(16,24,40,0.16)] rotate-1">
+              <div className="relative w-[252px] bg-white border border-[#2c1f5e] rounded-[8px] p-3 shadow-[0_16px_40px_rgba(16,24,40,0.16)] rotate-1">
                 <LeadCardContent lead={activeLead} />
+                {selected.size > 1 && selected.has(activeLead._id) && (
+                  <span className="absolute -top-2.5 -right-2.5 min-w-6 h-6 px-1.5 rounded-full bg-[#2c1f5e] text-white text-xs font-semibold inline-flex items-center justify-center tabular">
+                    {selected.size}
+                  </span>
+                )}
               </div>
             ) : null}
           </DragOverlay>
@@ -415,6 +511,22 @@ export function PipelinePage() {
       >
         <StageManager />
       </Modal>
+
+      {tagModalLead && (
+        <LeadTagsModal
+          key={tagModalLead._id}
+          lead={tagModalLead}
+          onClose={() => setTagModalLead(null)}
+        />
+      )}
+
+      <BulkActionBar
+        leadIds={[...selected]}
+        onClear={clear}
+        stages={activeStages}
+        onMove={moveSelected}
+        moving={bulkUpdateStage.isPending}
+      />
     </AppLayout>
   );
 }

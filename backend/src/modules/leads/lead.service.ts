@@ -33,6 +33,27 @@ export async function ensureLeadAccess(user: AuthUser, leadId: string) {
   return lead;
 }
 
+// Runs in a transaction, falling back to plain writes on a standalone MongoDB.
+async function runInTransaction(
+  work: (session?: mongoose.ClientSession) => Promise<void>
+): Promise<void> {
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      await work(session);
+    });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : '';
+    if (msg.includes('Transaction numbers are only allowed on a replica set')) {
+      await work(undefined);
+    } else {
+      throw err;
+    }
+  } finally {
+    await session.endSession();
+  }
+}
+
 interface LeadQueryParams {
   page: number;
   limit: number;
@@ -397,7 +418,7 @@ export async function updateLeadStage(user: AuthUser, id: string, stageId: strin
     return getLeadById(user, id);
   }
 
-  const executeUpdate = async (session?: mongoose.ClientSession) => {
+  await runInTransaction(async (session) => {
     await Lead.updateOne(
       { _id: lead._id },
       { $set: { stageId: targetStage._id } },
@@ -415,23 +436,7 @@ export async function updateLeadStage(user: AuthUser, id: string, stageId: strin
       ],
       { session }
     );
-  };
-
-  const session = await mongoose.startSession();
-  try {
-    await session.withTransaction(async () => {
-      await executeUpdate(session);
-    });
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : '';
-    if (msg.includes('Transaction numbers are only allowed on a replica set')) {
-      await executeUpdate(undefined);
-    } else {
-      throw err;
-    }
-  } finally {
-    await session.endSession();
-  }
+  });
 
   return getLeadById(user, id);
 }
@@ -478,4 +483,172 @@ export async function assignLead(
   });
 
   return getLeadById(user, id);
+}
+
+async function findBulkLeads(user: AuthUser, leadIds: string[]) {
+  const leads = await Lead.find({ _id: { $in: leadIds }, ...getLeadScope(user) }).select(
+    'stageId tags assignedTo'
+  );
+  if (leads.length === 0) {
+    throw new AppError('Leads not found or access denied', 404);
+  }
+  return leads;
+}
+
+/**
+ * Updates the assignee and/or tags of many leads. Leads that already have the
+ * requested values are left alone so their `updatedAt` and history stay accurate.
+ */
+export async function bulkUpdateLeads(
+  user: AuthUser,
+  input: {
+    leadIds: string[];
+    assignedTo?: string | null;
+    addTags?: string[];
+    removeTags?: string[];
+  }
+) {
+  const { assignedTo } = input;
+  let assigneeName = 'Unassigned';
+  if (assignedTo !== undefined) {
+    if (user.role !== 'ADMIN') {
+      throw new AppError('Admin privileges required to assign leads', 403);
+    }
+    if (assignedTo) {
+      if (!mongoose.Types.ObjectId.isValid(assignedTo)) {
+        throw new AppError('Invalid employee ID', 400);
+      }
+      const emp = await Employee.findById(assignedTo);
+      if (!emp || !emp.isActive) {
+        throw new AppError('Employee not found or inactive', 404);
+      }
+      assigneeName = emp.name;
+    }
+  }
+
+  const addTagIds = await resolveTagIds(input.addTags);
+  const removeTagIds = await resolveTagIds(input.removeTags);
+  if (assignedTo === undefined && addTagIds.length === 0 && removeTagIds.length === 0) {
+    throw new AppError('Selected tags no longer exist', 404);
+  }
+
+  const leads = await findBulkLeads(user, input.leadIds);
+  const activities: Record<string, unknown>[] = [];
+  const changedIds = new Set<string>();
+
+  const assignIds: mongoose.Types.ObjectId[] = [];
+  if (assignedTo !== undefined) {
+    const changing = leads.filter((l) => (l.assignedTo?.toString() ?? null) !== assignedTo);
+    const previous = await Employee.find({
+      _id: { $in: changing.flatMap((l) => (l.assignedTo ? [l.assignedTo] : [])) },
+    }).select('name');
+    const previousNames = new Map(previous.map((e) => [e._id.toString(), e.name]));
+    for (const lead of changing) {
+      assignIds.push(lead._id);
+      changedIds.add(lead._id.toString());
+      activities.push({
+        leadId: lead._id,
+        actorId: user.id,
+        action: 'LEAD_ASSIGNED',
+        oldValue: {
+          assignedTo: lead.assignedTo,
+          name: previousNames.get(lead.assignedTo?.toString() ?? '') || 'Unassigned',
+        },
+        newValue: { assignedTo, name: assigneeName },
+      });
+    }
+  }
+
+  const tagLeadIds: mongoose.Types.ObjectId[] = [];
+  const addIds = addTagIds.map(String);
+  const removeIds = new Set(removeTagIds.map(String));
+  for (const lead of leads) {
+    const before = (lead.tags || []).map(String).sort();
+    const after = Array.from(new Set([...before, ...addIds]))
+      .filter((id) => !removeIds.has(id))
+      .sort();
+    if (before.join() === after.join()) continue;
+    tagLeadIds.push(lead._id);
+    changedIds.add(lead._id.toString());
+    activities.push({
+      leadId: lead._id,
+      actorId: user.id,
+      action: 'LEAD_UPDATED',
+      oldValue: { tags: before },
+      newValue: { tags: after },
+    });
+  }
+
+  if (changedIds.size > 0) {
+    await runInTransaction(async (session) => {
+      if (assignIds.length > 0) {
+        await Lead.updateMany(
+          { _id: { $in: assignIds } },
+          assignedTo ? { $set: { assignedTo } } : { $unset: { assignedTo: 1 } },
+          { session }
+        );
+      }
+      // $addToSet and $pull cannot target the same field in one update
+      if (tagLeadIds.length > 0 && addTagIds.length > 0) {
+        await Lead.updateMany(
+          { _id: { $in: tagLeadIds } },
+          { $addToSet: { tags: { $each: addTagIds } } },
+          { session }
+        );
+      }
+      if (tagLeadIds.length > 0 && removeTagIds.length > 0) {
+        await Lead.updateMany(
+          { _id: { $in: tagLeadIds } },
+          { $pull: { tags: { $in: removeTagIds } } },
+          { session }
+        );
+      }
+      await Activity.insertMany(activities, { session });
+    });
+  }
+
+  return { matched: leads.length, updated: changedIds.size };
+}
+
+export async function bulkUpdateStage(user: AuthUser, leadIds: string[], stageId: string) {
+  if (!mongoose.Types.ObjectId.isValid(stageId)) {
+    throw new AppError('Invalid stage ID', 400);
+  }
+  const targetStage = await LeadStage.findById(stageId);
+  if (!targetStage) {
+    throw new AppError('Stage not found', 404);
+  }
+
+  const leads = await findBulkLeads(user, leadIds);
+  const moving = leads.filter((l) => l.stageId.toString() !== targetStage._id.toString());
+
+  if (moving.length > 0) {
+    const previousStages = await LeadStage.find({
+      _id: { $in: moving.map((l) => l.stageId) },
+    }).select('name');
+    const stageNames = new Map(previousStages.map((s) => [s._id.toString(), s.name]));
+
+    await runInTransaction(async (session) => {
+      await Lead.updateMany(
+        { _id: { $in: moving.map((l) => l._id) } },
+        { $set: { stageId: targetStage._id } },
+        { session }
+      );
+      await Activity.insertMany(
+        moving.map((lead) => ({
+          leadId: lead._id,
+          actorId: user.id,
+          action: 'STAGE_CHANGED',
+          oldValue: {
+            stageId: lead.stageId,
+            stageName: stageNames.get(lead.stageId.toString()) || 'Unknown',
+          },
+          newValue: { stageId: targetStage._id, stageName: targetStage.name },
+        })),
+        { session }
+      );
+    });
+  }
+
+  return { matched: leads.length, updated: moving.length };
 }

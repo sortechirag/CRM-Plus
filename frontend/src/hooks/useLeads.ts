@@ -204,6 +204,53 @@ export function useUpdateStage() {
   });
 }
 
+interface BulkResult {
+  matched: number;
+  updated: number;
+}
+
+function useInvalidateLeads() {
+  const qc = useQueryClient();
+  return () => {
+    for (const key of [
+      'leads',
+      'pipeline-leads',
+      'lead',
+      'lead-activities',
+      'recent-activities',
+    ]) {
+      qc.invalidateQueries({ queryKey: [key] });
+    }
+  };
+}
+
+export function useBulkUpdateLeads() {
+  const invalidate = useInvalidateLeads();
+  return useMutation({
+    mutationFn: async (payload: {
+      leadIds: string[];
+      assignedTo?: string | null;
+      addTags?: string[];
+      removeTags?: string[];
+    }) => {
+      const res = await api.patch<ApiResponse<BulkResult>>('/leads/bulk', payload);
+      return res.data.data;
+    },
+    onSuccess: invalidate,
+  });
+}
+
+export function useBulkUpdateStage() {
+  const invalidate = useInvalidateLeads();
+  return useMutation({
+    mutationFn: async (payload: { leadIds: string[]; stageId: string }) => {
+      const res = await api.patch<ApiResponse<BulkResult>>('/leads/bulk/stage', payload);
+      return res.data.data;
+    },
+    onSuccess: invalidate,
+  });
+}
+
 export function useAssignLead() {
   const qc = useQueryClient();
   return useMutation({

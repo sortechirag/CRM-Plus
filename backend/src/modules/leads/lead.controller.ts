@@ -3,6 +3,8 @@ import { AuthRequest } from '../../middleware/authenticate.js';
 import * as leadService from './lead.service.js';
 import {
   assignLeadSchema,
+  bulkUpdateLeadsSchema,
+  bulkUpdateStageSchema,
   createLeadSchema,
   filterLeadsQuerySchema,
   listLeadsQuerySchema,
@@ -44,6 +46,18 @@ export async function updateLeadHandler(req: AuthRequest, res: Response): Promis
   const data = updateLeadSchema.parse(req.body);
   const lead = await leadService.updateLead(req.user!, String(req.params.id), data);
   res.json({ success: true, data: lead });
+}
+
+export async function bulkUpdateLeadsHandler(req: AuthRequest, res: Response): Promise<void> {
+  const data = bulkUpdateLeadsSchema.parse(req.body);
+  const result = await leadService.bulkUpdateLeads(req.user!, data);
+  res.json({ success: true, data: result });
+}
+
+export async function bulkUpdateStageHandler(req: AuthRequest, res: Response): Promise<void> {
+  const { leadIds, stageId } = bulkUpdateStageSchema.parse(req.body);
+  const result = await leadService.bulkUpdateStage(req.user!, leadIds, stageId);
+  res.json({ success: true, data: result });
 }
 
 export async function deleteLeadHandler(req: AuthRequest, res: Response): Promise<void> {

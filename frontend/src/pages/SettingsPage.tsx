@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AppLayout } from '../components/layout/AppLayout';
 import { StageManager } from '../components/pipeline/StageManager';
+import { TagManager } from '../components/tags/TagManager';
 import { Button } from '../components/ui/Button';
 import { Card, CardBody, CardHeader } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
@@ -40,7 +41,7 @@ export function SettingsPage() {
           Settings
         </h1>
         <p className="text-[13px] text-[#6b7280] mt-0.5">
-          Manage your account security and pipeline configuration
+          Manage your account security, tags, and pipeline configuration
         </p>
       </div>
 
@@ -91,6 +92,21 @@ export function SettingsPage() {
             </CardBody>
           </Card>
         )}
+
+        {/* Tags */}
+        <Card>
+          <CardHeader
+            title="Tags"
+            subtitle={
+              user?.role === 'ADMIN'
+                ? 'Add, edit, or delete the tags used on leads'
+                : 'Add or edit the tags used on leads'
+            }
+          />
+          <CardBody>
+            <TagManager />
+          </CardBody>
+        </Card>
       </div>
     </AppLayout>
   );

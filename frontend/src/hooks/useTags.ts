@@ -42,6 +42,8 @@ export function useUpdateTag() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['tags'] });
       qc.invalidateQueries({ queryKey: ['leads'] });
+      qc.invalidateQueries({ queryKey: ['pipeline-leads'] });
+      qc.invalidateQueries({ queryKey: ['lead'] });
     },
   });
 }
@@ -55,6 +57,8 @@ export function useDeleteTag() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['tags'] });
       qc.invalidateQueries({ queryKey: ['leads'] });
+      qc.invalidateQueries({ queryKey: ['pipeline-leads'] });
+      qc.invalidateQueries({ queryKey: ['lead'] });
     },
   });
 }

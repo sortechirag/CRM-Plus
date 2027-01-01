@@ -30,6 +30,28 @@ export const assignLeadSchema = z.object({
   assignedTo: z.string().nullable(),
 });
 
+const leadIdsSchema = z
+  .array(z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid lead ID'))
+  .min(1, 'Select at least one lead')
+  .max(500, 'At most 500 leads can be updated at once');
+
+export const bulkUpdateLeadsSchema = z
+  .object({
+    leadIds: leadIdsSchema,
+    assignedTo: z.string().min(1).nullable().optional(),
+    addTags: z.array(z.string()).optional(),
+    removeTags: z.array(z.string()).optional(),
+  })
+  .refine(
+    (d) => d.assignedTo !== undefined || Boolean(d.addTags?.length) || Boolean(d.removeTags?.length),
+    'Provide an assignee or tags to update'
+  );
+
+export const bulkUpdateStageSchema = z.object({
+  leadIds: leadIdsSchema,
+  stageId: z.string().min(1, 'Stage ID is required'),
+});
+
 const untouchedDurationSchema = z
   .string()
   .trim()

@@ -66,5 +66,10 @@ export async function deleteTag(id: string): Promise<void> {
     throw new AppError('Tag not found', 404);
   }
 
-  await Lead.updateMany({ tags: tag._id }, { $pull: { tags: tag._id } });
+  // Keep updatedAt as is: deleting a tag must not make its leads look recently touched
+  await Lead.updateMany(
+    { tags: tag._id },
+    { $pull: { tags: tag._id } },
+    { timestamps: false }
+  );
 }

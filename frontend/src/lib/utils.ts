@@ -40,3 +40,10 @@ export function getGreeting(): string {
   if (h < 17) return 'Good afternoon';
   return 'Good evening';
 }
+
+export function getErrorMessage(err: unknown, fallback: string): string {
+  return (
+    (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+    fallback
+  );
+}

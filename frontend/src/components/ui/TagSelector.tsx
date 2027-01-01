@@ -60,6 +60,7 @@ interface TagSelectorProps {
   selectedIds: string[];
   onChange: (nextIds: string[]) => void;
   disabled?: boolean;
+  allowCreate?: boolean;
 }
 
 export function TagSelector({
@@ -67,6 +68,7 @@ export function TagSelector({
   selectedIds,
   onChange,
   disabled = false,
+  allowCreate = true,
 }: TagSelectorProps) {
   const { toast } = useToast();
   const { data: tags = [] } = useTags();
@@ -210,19 +212,21 @@ export function TagSelector({
                 )}
               </div>
 
-              <div className="pt-2 mt-2 border-t border-[#f3f4f6]">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNewName(search.trim());
-                    setCreating(true);
-                  }}
-                  className="w-full flex items-center gap-1.5 px-2 py-1.5 rounded-[6px] text-[12.5px] font-medium text-[#2c1f5e] hover:bg-[#f4f2fa] transition-colors cursor-pointer"
-                >
-                  <TagIcon className="w-3.5 h-3.5" />
-                  Create new tag{search.trim() ? ` "${search.trim()}"` : ''}
-                </button>
-              </div>
+              {allowCreate && (
+                <div className="pt-2 mt-2 border-t border-[#f3f4f6]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewName(search.trim());
+                      setCreating(true);
+                    }}
+                    className="w-full flex items-center gap-1.5 px-2 py-1.5 rounded-[6px] text-[12.5px] font-medium text-[#2c1f5e] hover:bg-[#f4f2fa] transition-colors cursor-pointer"
+                  >
+                    <TagIcon className="w-3.5 h-3.5" />
+                    Create new tag{search.trim() ? ` "${search.trim()}"` : ''}
+                  </button>
+                </div>
+              )}
             </>
           ) : (
             <div className="space-y-2.5">
